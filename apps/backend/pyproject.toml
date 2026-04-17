@@ -1,0 +1,17 @@
+[project]
+name = "sheheri-backend"
+version = "0.1.0"
+description = "Python backend for Sheheri using FastAPI and SQLAlchemy."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi==0.116.1",
+  "psycopg[binary]==3.2.9",
+  "pydantic-settings==2.10.1",
+  "python-dotenv==1.1.1",
+  "sqlalchemy==2.0.43",
+  "uvicorn==0.35.0",
+]
+
+[tool.uv]
+package = false

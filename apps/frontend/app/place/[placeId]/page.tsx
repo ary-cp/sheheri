@@ -1,109 +1,128 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import axios from 'axios';
 
-interface Post {
-  _id: string;
-  content: string;
-  placeName: string;
-  upvotes: number;
-  downvotes: number;
-  createdAt: string;
-}
+import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+import { AppShell } from '@/components/app-shell';
+import { PostCard } from '@/components/post-card';
+import {
+  castVote,
+  fetchFeed,
+  toggleBookmark,
+  type FeedResponse,
+  type PostRecord,
+} from '@/lib/api';
+import { useViewer } from '@/lib/use-viewer';
 
 export default function PlaceDetailPage() {
-  const { placeId } = useParams();
-  const router = useRouter();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [placeName, setPlaceName] = useState('');
+  const params = useParams<{ placeId: string }>();
+  const { viewer } = useViewer();
+  const [feed, setFeed] = useState<FeedResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const placeName = decodeURIComponent(params.placeId);
 
   useEffect(() => {
-    fetchPlacePosts();
-  }, [placeId]);
-
-  const fetchPlacePosts = async () => {
-  try {
-    const res = await axios.get(
-      `${process.env.NEXT_PUBLIC_API_URL}/posts/search?q=${placeId}`,
-      { withCredentials: true }
-    );
-    setPosts(res.data.posts);
-    if (res.data.posts.length > 0) {
-      setPlaceName(res.data.posts[0].placeName);
+    if (!viewer || !placeName) {
+      return;
     }
-  } catch {}
-  setLoading(false);
-};
-  const timeAgo = (date: string) => {
-    const diff = Date.now() - new Date(date).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
-  };
+
+    let isCancelled = false;
+    const loadPlaceFeed = async () => {
+      setLoading(true);
+
+      try {
+        const response = await fetchFeed({ place: placeName, sort: 'trending', limit: 20 }, viewer.id);
+        if (!isCancelled) {
+          setFeed(response);
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadPlaceFeed();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [viewer, placeName]);
+
+  function patchPost(updatedPost: PostRecord) {
+    setFeed((currentFeed) =>
+      currentFeed
+        ? {
+            ...currentFeed,
+            posts: currentFeed.posts.map((post) =>
+              post.id === updatedPost.id ? updatedPost : post,
+            ),
+          }
+        : currentFeed,
+    );
+  }
+
+  async function handleVote(postId: string, value: -1 | 1) {
+    if (!viewer) return;
+    const response = await castVote({ target_type: 'post', target_id: postId, value }, viewer.id);
+    patchPost(response.target as PostRecord);
+  }
+
+  async function handleBookmark(postId: string) {
+    if (!viewer) return;
+    const response = await toggleBookmark(postId, viewer.id);
+    patchPost(response.post);
+  }
 
   return (
-    <>
-      <div className="feed-page">
-        <div className="feed-header">
-          <button className="back-btn" onClick={() => router.back()}>← back</button>
-          <span className="brand" style={{ fontSize: '15px' }}>
-            {placeName || 'Place'}
-          </span>
-        </div>
-
-        <div className="loc-tag" style={{ marginTop: '12px' }}>
-          <div className="post-place-dot" />
-          {posts.length} posts here
-        </div>
-
-        {loading && (
-          <>
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-          </>
-        )}
-
-        {!loading && posts.length === 0 && (
-          <p className="end-message">No posts here yet — be the first!</p>
-        )}
-
-        {posts.map(post => (
-          <div key={post._id} className="post-card">
-            <div className="post-place">
-              <div className="post-place-dot" />
-              {post.placeName}
-            </div>
-            <p className="post-content">{post.content}</p>
-            <div className="post-footer">
-              <span className="v-btn">▲ {post.upvotes}</span>
-              <span className="v-btn">▼ {post.downvotes}</span>
-              <span className="post-time">{timeAgo(post.createdAt)}</span>
-              <span className="anon-tag">anon</span>
-            </div>
+    <AppShell
+      viewer={viewer}
+      title={placeName}
+      subtitle="A place-specific timeline, powered by the post table's place field and your new backend filters."
+      sidebar={
+        <section className="sidebar-card warm-card">
+          <h3>Place snapshot</h3>
+          <p>
+            {feed?.posts.length ?? 0} stories from this place, spanning multiple moods and categories.
+          </p>
+        </section>
+      }
+    >
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <p className="panel-kicker">Place feed</p>
+            <h3>Every story anchored to {placeName}</h3>
           </div>
-        ))}
-      </div>
+        </div>
 
-      <nav className="bottom-nav">
-        <Link href="/" className="nav-item">
-          <div className="nav-icon" />
-          <span>feed</span>
-        </Link>
-        <Link href="/search" className="nav-item">
-          <div className="nav-icon" />
-          <span>search</span>
-        </Link>
-        <button className="nav-item" onClick={() => router.push('/post/new')}>
-          <div className="nav-icon" />
-          <span>post</span>
-        </button>
-      </nav>
-    </>
+        {loading ? (
+          <div className="loader-grid">
+            <div className="skeleton-card" />
+            <div className="skeleton-card" />
+          </div>
+        ) : null}
+
+        {!loading && feed?.posts.length === 0 ? (
+          <div className="empty-state">
+            <h3>No stories here yet</h3>
+            <p>Be the first person to define the mood of this place.</p>
+          </div>
+        ) : null}
+
+        <div className="stack">
+          {feed?.posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              viewerId={viewer?.id}
+              onVote={handleVote}
+              onBookmark={handleBookmark}
+            />
+          ))}
+        </div>
+      </section>
+    </AppShell>
   );
 }

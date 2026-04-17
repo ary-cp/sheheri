@@ -1,210 +1,223 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { Home, Search, Plus, MapPin, ArrowLeft } from 'lucide-react';
 
-interface PlaceSuggestion {
-  display_name: string;
-  lat: string;
-  lon: string;
-}
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ImagePlus, MapPin, PenSquare, Tags } from 'lucide-react';
+
+import { AppShell } from '@/components/app-shell';
+import { PostCard } from '@/components/post-card';
+import { createPost, type PostRecord } from '@/lib/api';
+import { useViewer } from '@/lib/use-viewer';
+
+const categories = ['Campus', 'Cafe', 'Nightlife', 'Culture', 'Food', 'Commute'];
 
 export default function CreatePostPage() {
   const router = useRouter();
+  const { viewer } = useViewer();
+  const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [placeName, setPlaceName] = useState('');
-  const [placeQuery, setPlaceQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
-  const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const [place, setPlace] = useState('');
+  const [category, setCategory] = useState('Campus');
+  const [tagsText, setTagsText] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (placeQuery.length < 3) { setSuggestions([]); return; }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
-      try {
-        navigator.geolocation.getCurrentPosition(async (pos) => {
-          const { latitude: lat, longitude: lng } = pos.coords;
-          const viewbox = `${lng - 0.5},${lat + 0.5},${lng + 0.5},${lat - 0.5}`;
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(placeQuery)}&format=json&limit=8&countrycodes=in&viewbox=${viewbox}&bounded=0`,
-            { headers: { 'Accept-Language': 'en', 'User-Agent': 'Sheheri/1.0' } }
-          );
-          const data = await response.json();
-          const sorted = data.sort((a: any, b: any) => {
-            const distA = Math.abs(parseFloat(a.lat) - lat) + Math.abs(parseFloat(a.lon) - lng);
-            const distB = Math.abs(parseFloat(b.lat) - lat) + Math.abs(parseFloat(b.lon) - lng);
-            return distA - distB;
-          });
-          setSuggestions(sorted);
-        }, async () => {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(placeQuery)}&format=json&limit=8&countrycodes=in`,
-            { headers: { 'Accept-Language': 'en', 'User-Agent': 'Sheheri/1.0' } }
-          );
-          const data = await response.json();
-          setSuggestions(data);
-        });
-      } catch (e) {
-        console.error('Nominatim error:', e);
-      }
-    }, 500);
-  }, [placeQuery]);
+  const tags = tagsText
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .slice(0, 6);
 
-  const handleSelectPlace = (place: PlaceSuggestion) => {
-    setSelectedPlace(place);
-    setPlaceName(place.display_name.split(',')[0]);
-    setPlaceQuery(place.display_name.split(',')[0]);
-    setSuggestions([]);
+  const previewPost: PostRecord = {
+    id: 'preview',
+    title: title || 'A headline that sounds like a local finally telling the truth',
+    content:
+      content ||
+      'Use this space to describe the mood, the people, the timing, and what the place really feels like when nobody is pretending.',
+    image_url: imageUrl || null,
+    tags: tags.length > 0 ? tags : ['city-note', 'after-hours'],
+    place: place || 'Pick the exact place',
+    category,
+    created_at: new Date().toISOString(),
+    vote_score: 28,
+    comment_count: 7,
+    bookmark_count: 15,
+    report_count: 0,
+    viewer_vote: null,
+    viewer_bookmarked: false,
+    author: viewer ?? {
+      id: 'preview',
+      username: 'Street voice',
+      anonymous_name: 'preview_signal',
+      bio: 'Preview mode',
+      pronouns: null,
+      age: null,
+      profile_image: null,
+      created_at: new Date().toISOString(),
+      is_deleted: false,
+      is_banned: false,
+      aura: 0,
+    },
   };
 
-  const handleSubmit = async () => {
-    if (!content.trim()) { setError('Write something first'); return; }
-    if (!placeName.trim()) { setError('Tag a place'); return; }
-
-    setSubmitting(true);
-    try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation.getCurrentPosition(resolve, reject)
-      );
-
-      const lat = selectedPlace ? parseFloat(selectedPlace.lat) : pos.coords.latitude;
-      const lng = selectedPlace ? parseFloat(selectedPlace.lon) : pos.coords.longitude;
-
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/posts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          content,
-          placeName,
-          googlePlaceId: 'osm_' + Date.now(),
-          placeAddress: selectedPlace?.display_name || placeName,
-          lat,
-          lng,
-        }),
-      });
-      router.push('/');
-    } catch (e: any) {
-      setError('Failed to post. Try again.');
-    } finally {
-      setSubmitting(false);
+  async function handleSubmit() {
+    if (!viewer) {
+      setMessage('Waiting for your local identity to boot.');
+      return;
     }
-  };
+
+    if (title.trim().length < 6 || content.trim().length < 16 || place.trim().length < 2) {
+      setMessage('Add a stronger title, a fuller story, and the exact place.');
+      return;
+    }
+
+    setSaving(true);
+    setMessage(null);
+
+    try {
+      const response = await createPost(
+        {
+          title,
+          content,
+          place,
+          category,
+          tags,
+          image_url: imageUrl || null,
+        },
+        viewer.id,
+      );
+      router.push(`/post/${response.post.id}`);
+    } catch (caughtError) {
+      setMessage(caughtError instanceof Error ? caughtError.message : 'Unable to publish.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <>
-      <div className="create-post-page">
-        <div className="create-header">
-          <button className="back-btn" onClick={() => router.back()}>
-            <ArrowLeft size={14} />
-            back
-          </button>
-          <h2>share the truth</h2>
-        </div>
-
-        <div style={{ position: 'relative', marginBottom: '12px' }}>
-          <MapPin size={14} style={{
-            position: 'absolute', left: '14px', top: '50%',
-            transform: 'translateY(-50%)', color: '#4b5563', pointerEvents: 'none',
-            zIndex: 2,
-          }} />
-          <input
-            className="place-search-input"
-            style={{ marginBottom: 0, paddingLeft: '36px' }}
-            type="text"
-            placeholder="Search a place — cafe, college, street..."
-            value={placeQuery}
-            onChange={e => { setPlaceQuery(e.target.value); setSelectedPlace(null); }}
-          />
-          {suggestions.length > 0 && (
-            <div style={{
-              position: 'absolute',
-              top: '100%',
-              left: 0, right: 0,
-              background: '#12121e',
-              border: '0.5px solid #1f1f30',
-              borderRadius: '12px',
-              zIndex: 100,
-              overflow: 'hidden',
-              marginTop: '4px',
-            }}>
-              {suggestions.map((s, i) => (
-                <div
-                  key={i}
-                  onClick={() => handleSelectPlace(s)}
-                  style={{
-                    padding: '10px 14px',
-                    fontSize: '13px',
-                    color: '#d1d5db',
-                    cursor: 'pointer',
-                    borderBottom: '0.5px solid #1f1f30',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    transition: 'background 0.15s',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.background = '#1a1a2e')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                >
-                  <MapPin size={10} color="#8b5cf6" />
-                  {s.display_name.split(',').slice(0, 3).join(',')}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {selectedPlace && (
-          <div className="place-badge">
-            <MapPin size={10} />
-            {placeName}
+    <AppShell
+      viewer={viewer}
+      title="Draft a story that feels like it belongs to the street"
+      subtitle="This composer is built around your post schema: title, content, image, tags, place, category, and a strong preview loop."
+      actions={
+        <div className="hero-stat-row">
+          <div className="stat-card">
+            <span>Character guide</span>
+            <strong>{content.length} / 2200</strong>
           </div>
-        )}
+          <div className="stat-card accent">
+            <span>Tags added</span>
+            <strong>{tags.length}</strong>
+          </div>
+        </div>
+      }
+      sidebar={
+        <section className="sidebar-card warm-card">
+          <h3>What makes a Sheheri post work</h3>
+          <p>Lead with the place, then describe the behavior, mood, or pattern that regular maps miss.</p>
+        </section>
+      }
+    >
+      <section className="composer-grid">
+        <div className="panel composer-form">
+          <div className="panel-head">
+            <div>
+              <p className="panel-kicker">Composer</p>
+              <h3>Shape the story</h3>
+            </div>
+            <button className="primary-btn" onClick={handleSubmit} disabled={saving} type="button">
+              <PenSquare size={16} />
+              {saving ? 'Publishing...' : 'Publish'}
+            </button>
+          </div>
 
-        <div className="truth-line">no names · no filters · just truth</div>
+          <label className="field-label">
+            Story title
+            <input
+              className="input-field"
+              placeholder="What is the truth about this place?"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
 
-        <textarea
-          placeholder="What really happens here? Be honest. Be anonymous."
-          value={content}
-          onChange={e => setContent(e.target.value)}
-          maxLength={1000}
-          rows={6}
-        />
-        <span className={`char-count ${content.length > 900 ? 'danger' : content.length > 800 ? 'warn' : ''}`}>
-          {content.length} / 1000
-        </span>
+          <label className="field-label">
+            Place
+            <div className="input-with-icon">
+              <MapPin size={16} />
+              <input
+                className="input-field"
+                placeholder="Connaught Place, Khan Market, Indiranagar..."
+                value={place}
+                onChange={(event) => setPlace(event.target.value)}
+              />
+            </div>
+          </label>
 
-        <div className="anon-row">
-          <div className="anon-dot" />
-          posting as anonymous
-          <div className="anon-dot" />
+          <div className="filter-row">
+            {categories.map((option) => (
+              <button
+                key={option}
+                className={`filter-chip ${category === option ? 'active' : ''}`}
+                onClick={() => setCategory(option)}
+                type="button"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+
+          <label className="field-label">
+            Story
+            <textarea
+              className="text-area"
+              placeholder="Describe the real atmosphere, the pattern, the people, and why this place stays in your head."
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              rows={8}
+            />
+          </label>
+
+          <label className="field-label">
+            Tags
+            <div className="input-with-icon">
+              <Tags size={16} />
+              <input
+                className="input-field"
+                placeholder="after-hours, soft-launch, student-zone"
+                value={tagsText}
+                onChange={(event) => setTagsText(event.target.value)}
+              />
+            </div>
+          </label>
+
+          <label className="field-label">
+            Optional image URL
+            <div className="input-with-icon">
+              <ImagePlus size={16} />
+              <input
+                className="input-field"
+                placeholder="https://..."
+                value={imageUrl}
+                onChange={(event) => setImageUrl(event.target.value)}
+              />
+            </div>
+          </label>
+
+          {message ? <div className="notice">{message}</div> : null}
         </div>
 
-        {error && <p className="error">{error}</p>}
-
-        <button className="submit-btn" onClick={handleSubmit} disabled={submitting}>
-          {submitting ? 'Posting...' : 'Post Anonymously'}
-        </button>
-      </div>
-
-      <nav className="bottom-nav">
-        <Link href="/" className="nav-item">
-          <Home size={20} />
-          <span>feed</span>
-        </Link>
-        <Link href="/search" className="nav-item">
-          <Search size={20} />
-          <span>search</span>
-        </Link>
-        <Link href="/post/new" className="nav-item active">
-          <Plus size={20} />
-          <span>post</span>
-        </Link>
-      </nav>
-    </>
+        <div className="panel composer-preview">
+          <div className="panel-head">
+            <div>
+              <p className="panel-kicker">Live preview</p>
+              <h3>How the city will see it</h3>
+            </div>
+          </div>
+          <PostCard post={previewPost} interactive={false} />
+        </div>
+      </section>
+    </AppShell>
   );
 }

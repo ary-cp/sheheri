@@ -1,247 +1,381 @@
 'use client';
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+
 import Link from 'next/link';
-import axios from 'axios';
-import { Home, Search, Plus, MapPin, ChevronRight, LogIn, LogOut } from 'lucide-react';
+import { useDeferredValue, useEffect, useState, useTransition } from 'react';
+import { ArrowRight, Search, Sparkles, TrendingUp } from 'lucide-react';
 
-interface Post {
-  _id: string;
-  content: string;
-  placeName: string;
-  googlePlaceId: string;
-  upvotes: number;
-  downvotes: number;
-  createdAt: string;
-}
+import { AppShell } from '@/components/app-shell';
+import { PostCard } from '@/components/post-card';
+import {
+  castVote,
+  fetchFeed,
+  reportContent,
+  toggleBlock,
+  toggleBookmark,
+  type FeedResponse,
+  type PostRecord,
+} from '@/lib/api';
+import { useViewer } from '@/lib/use-viewer';
 
-function PostCard({ post }: { post: Post }) {
-  const router = useRouter();
-  const [votes, setVotes] = useState({ up: post.upvotes, down: post.downvotes });
-  const [userVote, setUserVote] = useState<1 | -1 | null>(null);
-  const [reported, setReported] = useState(false);
-
-  const handleVote = async (value: 1 | -1) => {
-    try {
-      const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/votes/${post._id}`,
-        { value },
-        { withCredentials: true }
-      );
-      setVotes({ up: res.data.post.upvotes, down: res.data.post.downvotes });
-      setUserVote(userVote === value ? null : value);
-    } catch {}
-  };
-
-  const handleReport = async () => {
-    if (reported) return;
-    await axios.post(
-      `${process.env.NEXT_PUBLIC_API_URL}/posts/${post._id}/report`,
-      {},
-      { withCredentials: true }
-    );
-    setReported(true);
-  };
-
-  const timeAgo = (date: string) => {
-    const diff = Date.now() - new Date(date).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
-  };
-
-  return (
-    <div className="post-card">
-      <div
-        className="post-place"
-        onClick={() => router.push(`/place/${encodeURIComponent(post.placeName)}`)}
-        style={{ cursor: 'pointer' }}
-      >
-        <MapPin size={10} />
-        {post.placeName}
-        <ChevronRight size={10} style={{ marginLeft: 'auto', opacity: 0.5 }} />
-      </div>
-      <p className="post-content">{post.content}</p>
-      <div className="post-footer">
-        <div className="vote-row">
-          <button className={`v-btn up ${userVote === 1 ? 'voted' : ''}`} onClick={() => handleVote(1)}>▲ {votes.up}</button>
-          <button className={`v-btn down ${userVote === -1 ? 'voted' : ''}`} onClick={() => handleVote(-1)}>▼ {votes.down}</button>
-        </div>
-        <span className="post-time">{timeAgo(post.createdAt)}</span>
-        <span className="anon-tag">anon</span>
-        <button className="report-btn" onClick={handleReport}>
-          {reported ? '✓ reported' : '⚑ report'}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-const loginBtnStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '5px',
-  background: 'none',
-  border: '0.5px solid #1f1f30',
-  borderRadius: '20px',
-  padding: '7px 14px',
-  fontSize: '12px',
-  color: '#9ca3af',
-  textDecoration: 'none',
-  transition: 'all 0.2s',
-};
-
-const nicknameBadgeStyle: React.CSSProperties = {
-  fontSize: '11px',
-  color: '#8b5cf6',
-  background: 'rgba(139,92,246,0.08)',
-  border: '0.5px solid rgba(139,92,246,0.2)',
-  borderRadius: '20px',
-  padding: '5px 10px',
-};
+const sortOptions = [
+  { label: 'Trending', value: 'trending' },
+  { label: 'Fresh', value: 'fresh' },
+  { label: 'Aura-led', value: 'aura' },
+];
 
 export default function HomePage() {
-  const router = useRouter();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const { viewer, loading: viewerLoading, error: viewerError } = useViewer();
+  const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [locError, setLocError] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [nickname, setNickname] = useState<string | null>(null);
-  const observer = useRef<IntersectionObserver | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedPlace, setSelectedPlace] = useState('All');
+  const [selectedSort, setSelectedSort] = useState('trending');
+  const [message, setMessage] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isPending, startTransition] = useTransition();
+  const deferredSearch = useDeferredValue(searchText);
 
   useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setLocError(true)
-    );
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, { credentials: 'include' })
-      .then(r => r.json())
-      .then(data => {
-        setIsLoggedIn(data.loggedIn);
-        if (data.loggedIn) {
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/nickname/me`, { credentials: 'include' })
-            .then(r => r.json())
-            .then(d => setNickname(d.nickname));
+    if (!viewer) {
+      return;
+    }
+
+    let isCancelled = false;
+    const loadFeed = async () => {
+      setLoading(true);
+      setMessage(null);
+
+      try {
+        const response = await fetchFeed(
+          {
+            search: deferredSearch || undefined,
+            category: selectedCategory === 'All' ? undefined : selectedCategory,
+            place: selectedPlace === 'All' ? undefined : selectedPlace,
+            sort: selectedSort,
+            limit: 18,
+          },
+          viewer.id,
+        );
+
+        if (!isCancelled) {
+          setFeed(response);
         }
-      });
-  }, []);
+      } catch (caughtError) {
+        if (!isCancelled) {
+          setMessage(
+            caughtError instanceof Error
+              ? caughtError.message
+              : 'Unable to load the street feed.',
+          );
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+        }
+      }
+    };
 
-  useEffect(() => {
-    if (!location) return;
-    fetchPosts(1);
-  }, [location]);
+    loadFeed();
 
-  const fetchPosts = async (p: number) => {
-    if (!location || loading) return;
-    setLoading(true);
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    viewer,
+    deferredSearch,
+    selectedCategory,
+    selectedPlace,
+    selectedSort,
+    refreshKey,
+  ]);
+
+  function patchPost(updatedPost: PostRecord) {
+    setFeed((currentFeed) =>
+      currentFeed
+        ? {
+            ...currentFeed,
+            posts: currentFeed.posts.map((post) =>
+              post.id === updatedPost.id ? updatedPost : post,
+            ),
+          }
+        : currentFeed,
+    );
+  }
+
+  async function handleVote(postId: string, value: -1 | 1) {
+    if (!viewer) {
+      return;
+    }
+
     try {
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/posts/nearby`, {
-        params: { lat: location.lat, lng: location.lng, page: p },
-        withCredentials: true,
-      });
-      if (p === 1) setPosts(res.data.posts);
-      else setPosts(prev => [...prev, ...res.data.posts]);
-      setHasMore(res.data.hasMore);
-      setPage(p);
-    } catch {}
-    setLoading(false);
-  };
+      const response = await castVote(
+        { target_type: 'post', target_id: postId, value },
+        viewer.id,
+      );
+      patchPost(response.target as PostRecord);
+    } catch (caughtError) {
+      setMessage(caughtError instanceof Error ? caughtError.message : 'Vote failed.');
+    }
+  }
 
-  const lastPostRef = useCallback((node: HTMLDivElement | null) => {
-    if (loading) return;
-    if (observer.current) observer.current.disconnect();
-    observer.current = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && hasMore) fetchPosts(page + 1);
-    });
-    if (node) observer.current.observe(node);
-  }, [loading, hasMore, page]);
+  async function handleBookmark(postId: string) {
+    if (!viewer) {
+      return;
+    }
 
-  const handleLogout = async () => {
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {
-      method: 'POST', credentials: 'include'
-    });
-    setIsLoggedIn(false);
-    setNickname(null);
-  };
+    try {
+      const response = await toggleBookmark(postId, viewer.id);
+      patchPost(response.post);
+    } catch (caughtError) {
+      setMessage(caughtError instanceof Error ? caughtError.message : 'Save failed.');
+    }
+  }
 
-  if (locError) return (
-    <div className="error-state">
-      <p>Location access needed for Sheheri to work</p>
-      <br />
-      <button className="fab" onClick={() => window.location.reload()}>Try Again</button>
+  async function handleReport(targetType: 'post' | 'user', targetId: string) {
+    if (!viewer) {
+      return;
+    }
+
+    const description = window.prompt('Tell Sheheri what feels off about this.');
+    if (!description) {
+      return;
+    }
+
+    try {
+      await reportContent(
+        {
+          target_type: targetType,
+          target_id: targetId,
+          description,
+        },
+        viewer.id,
+      );
+      setMessage('Report received. Thanks for keeping the street honest.');
+    } catch (caughtError) {
+      setMessage(caughtError instanceof Error ? caughtError.message : 'Report failed.');
+    }
+  }
+
+  async function handleBlock(userId: string) {
+    if (!viewer) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      'Block this person? Their stories and replies will disappear from your feed.',
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await toggleBlock(userId, viewer.id);
+      setRefreshKey((value) => value + 1);
+      setMessage('Your feed has been updated.');
+    } catch (caughtError) {
+      setMessage(caughtError instanceof Error ? caughtError.message : 'Block failed.');
+    }
+  }
+
+  const heroActions = (
+    <div className="hero-tools">
+      <label className="search-shell">
+        <Search size={18} />
+        <input
+          aria-label="Search stories"
+          placeholder="Search place, tag, mood, or category"
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+        />
+      </label>
+
+      <div className="hero-stat-row">
+        <div className="stat-card">
+          <span>Stories</span>
+          <strong>{feed?.stats.total_posts ?? '...'}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Places</span>
+          <strong>{feed?.stats.total_places ?? '...'}</strong>
+        </div>
+        <div className="stat-card accent">
+          <span>Top mood</span>
+          <strong>{feed?.filters.top_tags[0]?.name ?? 'urban-hush'}</strong>
+        </div>
+      </div>
     </div>
   );
 
-  return (
+  const sidebar = (
     <>
-      <main className="feed-page">
-        <div className="feed-header">
-          <span className="brand">sheheri</span>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {!isLoggedIn ? (
-              <a href="http://localhost:5000/api/auth/google" style={loginBtnStyle}>
-                <LogIn size={13} />
-                Login
-              </a>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={nicknameBadgeStyle}>{nickname || 'anon'}</span>
-                <button onClick={handleLogout} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4b5563', display: 'flex', alignItems: 'center' }}>
-                  <LogOut size={14} />
-                </button>
-              </div>
-            )}
-            <Link href="/post/new" className="fab">+ post</Link>
-          </div>
+      <section className="sidebar-card">
+        <div className="sidebar-card-head">
+          <Sparkles size={16} />
+          <h3>Spotlight aura</h3>
         </div>
-
-        <div className="loc-tag">
-          <MapPin size={10} />
-          {location ? 'posts near you' : 'getting location...'}
-        </div>
-
-        {posts.map((post, i) => (
-          <div key={post._id} ref={i === posts.length - 1 ? lastPostRef : undefined}>
-            <PostCard post={post} />
+        {feed?.spotlight ? (
+          <div className="spotlight-card">
+            <p>{feed.spotlight.anonymous_name}</p>
+            <strong>{feed.spotlight.aura} aura</strong>
+            <span>{feed.spotlight.bio || 'This voice is resonating with the city.'}</span>
           </div>
-        ))}
-
-        {loading && (
-          <>
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-          </>
+        ) : (
+          <p className="subtle-copy">The strongest local voice shows up here.</p>
         )}
+      </section>
 
-        {!hasMore && posts.length > 0 && (
-          <p className="end-message">You've seen everything nearby!</p>
-        )}
+      <section className="sidebar-card">
+        <div className="sidebar-card-head">
+          <TrendingUp size={16} />
+          <h3>Trending places</h3>
+        </div>
+        <div className="sidebar-list">
+          {feed?.filters.places.map((place) => (
+            <Link key={place} href={`/place/${encodeURIComponent(place)}`} className="sidebar-link">
+              <span>{place}</span>
+              <ArrowRight size={15} />
+            </Link>
+          ))}
+        </div>
+      </section>
 
-        {!loading && posts.length === 0 && location && (
-          <p className="end-message">No posts nearby yet — be the first one!</p>
-        )}
-      </main>
+      <section className="sidebar-card">
+        <div className="sidebar-card-head">
+          <Sparkles size={16} />
+          <h3>Signal tags</h3>
+        </div>
+        <div className="tag-cloud">
+          {feed?.filters.top_tags.map((tag) => (
+            <button
+              key={tag.name}
+              className="tag-cloud-chip"
+              onClick={() => setSearchText(tag.name)}
+              type="button"
+            >
+              #{tag.name}
+              <small>{tag.count}</small>
+            </button>
+          ))}
+        </div>
+      </section>
 
-      <nav className="bottom-nav">
-        <Link href="/" className="nav-item active">
-          <Home size={20} />
-          <span>feed</span>
+      <section className="sidebar-card warm-card">
+        <h3>Write like a local</h3>
+        <p>
+          Great Sheheri stories are specific, place-rooted, and honest about the mood of a
+          neighborhood.
+        </p>
+        <Link href="/post/new" className="secondary-btn">
+          Draft a story
         </Link>
-        <Link href="/search" className="nav-item">
-          <Search size={20} />
-          <span>search</span>
-        </Link>
-        <button className="nav-item" onClick={() => router.push('/post/new')}>
-          <Plus size={20} />
-          <span>post</span>
-        </button>
-      </nav>
+      </section>
     </>
+  );
+
+  return (
+    <AppShell
+      viewer={viewer}
+      title="Unfiltered stories, grounded in the places people actually live"
+      subtitle="The new feed is built around your DB pattern: identity, bookmarks, blocks, reports, aura history, and threaded replies."
+      actions={heroActions}
+      sidebar={sidebar}
+    >
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <p className="panel-kicker">Street feed</p>
+            <h3>What the city is saying right now</h3>
+          </div>
+          <Link href="/post/new" className="secondary-btn">
+            New story
+          </Link>
+        </div>
+
+        <div className="filter-row">
+          {sortOptions.map((option) => (
+            <button
+              key={option.value}
+              className={`filter-chip ${selectedSort === option.value ? 'active' : ''}`}
+              onClick={() =>
+                startTransition(() => {
+                  setSelectedSort(option.value);
+                })
+              }
+              type="button"
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="filter-row">
+          {['All', ...(feed?.filters.categories ?? [])].map((category) => (
+            <button
+              key={category}
+              className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
+              onClick={() =>
+                startTransition(() => {
+                  setSelectedCategory(category);
+                })
+              }
+              type="button"
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+
+        <div className="filter-row">
+          {['All', ...(feed?.filters.places ?? [])].map((place) => (
+            <button
+              key={place}
+              className={`filter-chip ${selectedPlace === place ? 'active' : ''}`}
+              onClick={() =>
+                startTransition(() => {
+                  setSelectedPlace(place);
+                })
+              }
+              type="button"
+            >
+              {place}
+            </button>
+          ))}
+        </div>
+
+        {viewerLoading || loading || isPending ? (
+          <div className="loader-grid">
+            <div className="skeleton-card" />
+            <div className="skeleton-card" />
+            <div className="skeleton-card" />
+          </div>
+        ) : null}
+
+        {viewerError ? <div className="notice error">{viewerError}</div> : null}
+        {message ? <div className="notice">{message}</div> : null}
+
+        {!loading && feed?.posts.length === 0 ? (
+          <div className="empty-state">
+            <h3>No stories match these filters</h3>
+            <p>Try a different place, a softer search term, or open the feed back up.</p>
+          </div>
+        ) : null}
+
+        <div className="stack">
+          {feed?.posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              viewerId={viewer?.id}
+              onVote={handleVote}
+              onBookmark={handleBookmark}
+              onReport={handleReport}
+              onBlock={handleBlock}
+            />
+          ))}
+        </div>
+      </section>
+    </AppShell>
   );
 }
