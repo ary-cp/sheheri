@@ -1,0 +1,62 @@
+name: Build Sheheri Container Images
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "apps/backend/**"
+      - "apps/frontend/**"
+      - ".github/workflows/build-images.yml"
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "NEXT_PUBLIC_API_BASE_URL baked into frontend image"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/backend
+          file: ./apps/backend/Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/sheheri-api:latest
+
+  build-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/frontend
+          file: ./apps/frontend/Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/sheheri-web:latest
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ inputs.api_base_url || vars.NEXT_PUBLIC_API_BASE_URL || 'https://api.sheheri.in/api' }}
