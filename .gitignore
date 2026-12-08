@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.pyc
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+scratch/
+apps/backend/scratch/
+apps/backend/uploads/
+apps/frontend/.figma-build/
+apps/frontend/build/
+apps/frontend/.next/
+apps/frontend_backup/
+backups/
+legal archive/
+.gstack/
+deck/
+docs/
+data/
+stress_test/

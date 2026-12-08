@@ -5,7 +5,7 @@ from random import choice, randint, random, sample
 from sqlalchemy import select
 
 from .database import SessionLocal, init_db
-from .models import Comment, Post
+from .models import Comment, Poll, PollOption, Post
 from .services.social import ensure_viewer, join_tags, toggle_bookmark, toggle_vote
 
 
@@ -55,6 +55,12 @@ TAG_SETS = [
     ["live-music", "city-lore"],
 ]
 
+POLL_QUESTIONS = [
+    ("Best time to visit?", ["Morning", "Afternoon", "Evening", "Late night"]),
+    ("Worth the hype?", ["Absolutely", "Overrated", "Hidden gem", "Depends on the day"]),
+    ("Best thing about this spot?", ["Vibe", "Food", "People", "Location"]),
+]
+
 
 def seed_demo_if_needed() -> None:
     init_db()
@@ -64,10 +70,14 @@ def seed_demo_if_needed() -> None:
             return
 
         users = [ensure_viewer(db, None) for _ in range(7)]
+        # Make the first user an admin for testing
+        users[0].is_admin = True
+        db.commit()
 
         posts: list[Post] = []
-        for _ in range(16):
+        for i in range(16):
             author = choice(users)
+            is_ephemeral = i == 15  # Last post is ephemeral for demo
             post = Post(
                 user_id=author.id,
                 title=choice(TITLES),
@@ -78,10 +88,22 @@ def seed_demo_if_needed() -> None:
                 if random() > 0.55
                 else None,
                 tags=join_tags(choice(TAG_SETS)),
+                is_ephemeral=is_ephemeral,
+                expires_at=None,  # Will be set by create_post in real usage
             )
             db.add(post)
             posts.append(post)
 
+        db.commit()
+
+        # Add polls to a few posts
+        for post in posts[:3]:
+            question, options = choice(POLL_QUESTIONS)
+            poll = Poll(post_id=post.id, question=question)
+            db.add(poll)
+            db.flush()
+            for label in options:
+                db.add(PollOption(poll_id=poll.id, label=label))
         db.commit()
 
         for post in posts:

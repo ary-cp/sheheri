@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sheheri — No names. Just vibes.</title>
+<meta name="description" content="Sheheri is the anonymous nervous system of your streets. No phone numbers, no tracking — GPS-verified signals from the people standing right there. Join the waitlist.">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sheheri">
+<meta property="og:title" content="Sheheri — No names. Just vibes.">
+<meta property="og:description" content="Anonymous. Hyperlocal. Off the grid. Join the waitlist.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23FFB300' stroke-opacity='.35' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%23FFB300' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23FFB300'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;700;900&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<!--
+  SHEHERI — landing page
+  Single file. Drop it on Vercel / Netlify / GitHub Pages as index.html.
+  Tweak the CONFIG block at the top of the <script> (form endpoint lives on the <form action>).
+-->
+<style>
+/* ═══════════════════════════════ TOKENS ═══════════════════════════════ */
+:root{
+  --bg:#050505;--bg-2:#0a0a0c;--graphite:#141418;
+  --amber:#FFB300;--amber-hot:#FF9A00;--amber-hi:#FFC63A;
+  --text:#F4F1EA;--muted:#8d8d96;--dim:#5b5b63;
+  --line:rgba(255,255,255,.08);
+  --display:'Unbounded','Noto Sans Devanagari',system-ui,sans-serif;
+  --body:'Space Grotesk','Noto Sans Devanagari',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Noto Sans Devanagari',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);--ease-out:cubic-bezier(.19,1,.22,1);
+  --nav-h:72px;--gutter:clamp(18px,4vw,48px);
+}
+body.desi-mode{--amber-hot:#FF7A00}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;min-height:100vh}
+::selection{background:var(--amber);color:#0a0700}
+a{color:inherit}
+svg{display:block}
+button{font:inherit;color:inherit;background:none;border:0}
+.mono{font-family:var(--mono)}
+.sc{color:var(--amber)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
+
+/* ═══════════════════════════ BACKGROUND LAYERS ═══════════════════════════ */
+#grid-canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:block;transition:opacity .35s linear}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:1}
+.fx-scan{background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);opacity:.5}
+.fx-noise{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px 180px;opacity:.06}
+.fx-vignette{background:radial-gradient(ellipse 85% 75% at 50% 40%,transparent 40%,rgba(0,0,0,.82) 100%)}
+.fx-bar{bottom:auto;top:-180px;height:180px;background:linear-gradient(180deg,transparent,rgba(255,179,0,.05) 50%,transparent);animation:scanbar 10s linear infinite}
+@keyframes scanbar{to{transform:translateY(calc(100vh + 360px))}}
+body.hero-out .fx-bar{animation-play-state:paused;opacity:0}
+
+/* language-switch scan flash */
+.flash{position:fixed;inset:0;z-index:150;pointer-events:none;opacity:0;transform:translateY(-100%);background:linear-gradient(180deg,transparent 0%,rgba(255,179,0,.16) 47%,rgba(255,255,255,.12) 50%,rgba(255,179,0,.16) 53%,transparent 100%)}
+.flash.run{animation:flashscan .6s var(--ease) both}
+@keyframes flashscan{0%{opacity:1;transform:translateY(-100%)}100%{opacity:1;transform:translateY(100%)}}
+
+/* ═══════════════════════════════ CURSOR ═══════════════════════════════ */
+.cursor{display:none}
+@media (hover:hover) and (pointer:fine){
+  body,a,button,input,label,.card{cursor:none}
+  .cursor{display:block;position:fixed;left:0;top:0;z-index:120;pointer-events:none;transition:opacity .3s;mix-blend-mode:difference}
+  .cur-dot{position:fixed;left:0;top:0;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber);will-change:transform}
+  .cur-ring{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1px solid rgba(255,179,0,.55);will-change:transform;transition:width .25s var(--ease),height .25s var(--ease),margin .25s var(--ease),border-color .25s,background .25s}
+  .cur-ring::before,.cur-ring::after{content:'';position:absolute;left:50%;width:1px;height:6px;margin-left:-.5px;background:rgba(255,179,0,.7)}
+  .cur-ring::before{top:-9px}.cur-ring::after{bottom:-9px}
+  .cursor.hover .cur-ring{width:54px;height:54px;margin:-27px 0 0 -27px;border-color:var(--amber);background:rgba(255,179,0,.07)}
+  .cursor.down .cur-ring{width:22px;height:22px;margin:-11px 0 0 -11px;border-color:#fff}
+}
+
+/* ═══════════════════════════════ BOOT ═══════════════════════════════ */
+.boot{display:none;position:fixed;inset:0;z-index:200;background:#050505;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 clamp(24px,8vw,140px);font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--amber);cursor:pointer}
+html.js .boot{display:flex}
+.boot.out{animation:bootout .6s var(--ease) forwards}
+@keyframes bootout{to{clip-path:inset(0 0 100% 0)}}
+.boot-logo{font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.3em;color:var(--text);margin-bottom:26px;display:flex;gap:12px;align-items:center}
+.boot-logo svg{width:22px;height:22px;color:var(--amber)}
+.boot-lines{min-height:110px}
+.boot-lines div{animation:bootline .12s steps(1) both;white-space:nowrap}
+@keyframes bootline{from{opacity:0}to{opacity:1}}
+.boot-bar{width:min(340px,60vw);height:2px;background:rgba(255,179,0,.15);margin-top:22px;overflow:hidden}
+.boot-bar i{display:block;height:100%;width:0;background:var(--amber);box-shadow:0 0 12px var(--amber);transition:width 1.05s var(--ease)}
+
+/* ═══════════════════════════════ NAV ═══════════════════════════════ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;padding:0 var(--gutter);border-bottom:1px solid transparent;transition:background .5s,border-color .5s}
+.nav.scrolled{background:rgba(5,5,5,.6);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border-bottom-color:rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand-mark{width:30px;height:30px;color:var(--amber);filter:drop-shadow(0 0 8px rgba(255,179,0,.55))}
+.brand-mark .ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s var(--ease-out) infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.brand-name{font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:.14em}
+.nav-right{display:flex;align-items:center;gap:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;padding:9px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.02)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);animation:blink 1.6s infinite;flex:none}
+@keyframes blink{50%{opacity:.25}}
+
+/* ═══════════════════════════ LANGUAGE TOGGLE ═══════════════════════════ */
+.lang-toggle{position:relative;width:118px;height:38px;border-radius:999px;border:1px solid rgba(255,179,0,.28);background:rgba(8,8,10,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:3px;display:flex;align-items:center;font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.1em;color:var(--muted);transition:border-color .4s,box-shadow .4s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)}
+.lang-toggle:hover{border-color:rgba(255,179,0,.7);box-shadow:0 0 22px rgba(255,179,0,.2),inset 0 0 0 1px rgba(255,255,255,.03)}
+.lang-opt{position:relative;z-index:2;flex:1;text-align:center;line-height:30px;transition:color .35s;user-select:none;font-family:var(--mono)}
+.lang-opt.active{color:#0a0700}
+.lang-knob{position:absolute;top:3px;left:3px;width:calc(50% - 3px);height:calc(100% - 6px);border-radius:999px;background:linear-gradient(135deg,var(--amber-hi),var(--amber) 60%,var(--amber-hot));box-shadow:0 0 16px rgba(255,179,0,.55),0 0 0 1px rgba(255,200,60,.45);transition:transform .45s var(--ease);z-index:1;overflow:hidden}
+.lang-toggle.is-hi .lang-knob{transform:translateX(100%)}
+.lang-knob::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);transform:translateX(-130%)}
+.lang-toggle.switching .lang-knob::after{animation:shine .6s var(--ease) both}
+@keyframes shine{to{transform:translateX(130%)}}
+
+/* ═══════════════════════════════ BUTTONS ═══════════════════════════════ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:var(--mono);font-weight:600;font-size:12px;letter-spacing:.18em;text-transform:uppercase;padding:17px 28px;border-radius:9px;border:1px solid transparent;text-decoration:none;position:relative;isolation:isolate;white-space:nowrap;transition:transform .35s var(--ease),box-shadow .35s var(--ease),background .35s,color .35s,border-color .35s}
+.btn-primary{background:linear-gradient(135deg,var(--amber-hi),var(--amber) 55%,var(--amber-hot));color:#0a0700;box-shadow:0 0 0 1px rgba(255,179,0,.5),0 0 26px rgba(255,179,0,.35),0 12px 40px rgba(255,150,0,.18)}
+.btn-primary::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%) no-repeat;background-size:260% 100%;background-position:180% 0;transition:background-position .9s var(--ease)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,200,60,.9),0 0 48px rgba(255,179,0,.65),0 18px 60px rgba(255,150,0,.35)}
+.btn-primary:hover::before{background-position:-80% 0}
+.btn-primary:active{transform:translateY(0) scale(.97)}
+.btn-primary::after{content:'';position:absolute;inset:-1px;border-radius:inherit;border:1px solid rgba(255,179,0,.9);opacity:0;z-index:-1;pointer-events:none;animation:ctaring 3s var(--ease-out) infinite}
+@keyframes ctaring{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(1.18,1.6);opacity:0}}
+.btn-primary.loading{pointer-events:none;background:repeating-linear-gradient(90deg,var(--amber) 0 14px,var(--amber-hi) 14px 28px);background-size:56px 100%;animation:btnscan .9s linear infinite}
+.btn-primary.loading::after{animation:none}
+@keyframes btnscan{to{background-position:56px 0}}
+.btn-ghost{background:rgba(255,255,255,.03);color:var(--text);border-color:rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn-ghost:hover{border-color:rgba(255,179,0,.7);color:var(--amber);box-shadow:0 0 26px rgba(255,179,0,.18);transform:translateY(-2px)}
+.btn-sm{padding:11px 16px;font-size:10.5px}
+.btn-lg{height:58px;padding:0 32px}
+
+/* ═══════════════════════════════ HERO ═══════════════════════════════ */
+main{position:relative;z-index:2}
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--nav-h) + 40px) 20px 120px}
+.hero-inner{max-width:1160px;width:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--amber);min-height:20px}
+.eyebrow::before{content:'>';opacity:.7}
+.caret{display:inline-block;width:8px;height:14px;background:var(--amber);animation:blink 1s steps(2) infinite;box-shadow:0 0 8px var(--amber)}
+.wordmark{font-family:var(--display);font-weight:900;font-size:clamp(32px,12vw,200px);line-height:.92;letter-spacing:-.04em;margin:26px 0 14px;text-shadow:0 0 70px rgba(255,179,0,.14)}
+.wm-text{position:relative;display:inline-block}
+.wm-text .sc{color:var(--amber);opacity:.85}
+.wm-text::before,.wm-text::after{content:attr(data-text);position:absolute;inset:0;opacity:0;pointer-events:none;mix-blend-mode:screen}
+.wordmark.glitch .wm-text::before{opacity:.85;color:var(--amber);animation:gl1 .38s steps(3) both}
+.wordmark.glitch .wm-text::after{opacity:.55;color:#fff;animation:gl2 .38s steps(3) both}
+@keyframes gl1{0%{clip-path:inset(4% 0 72% 0);transform:translate(-7px,-2px)}33%{clip-path:inset(38% 0 32% 0);transform:translate(6px,1px)}66%{clip-path:inset(72% 0 6% 0);transform:translate(-4px,0)}100%{clip-path:inset(20% 0 55% 0);transform:translate(3px,0)}}
+@keyframes gl2{0%{clip-path:inset(60% 0 12% 0);transform:translate(6px,2px)}33%{clip-path:inset(10% 0 70% 0);transform:translate(-5px,-1px)}66%{clip-path:inset(45% 0 30% 0);transform:translate(5px,0)}100%{clip-path:inset(75% 0 5% 0);transform:translate(-3px,0)}}
+.wm-dot{color:var(--amber);text-shadow:0 0 30px rgba(255,179,0,.9),0 0 90px rgba(255,179,0,.5);animation:dotpulse 2.6s ease-in-out infinite}
+@keyframes dotpulse{50%{text-shadow:0 0 12px rgba(255,179,0,.5),0 0 30px rgba(255,179,0,.2);opacity:.8}}
+.production{font-size:11px;letter-spacing:.44em;text-transform:uppercase;color:rgba(244,241,234,.62)}
+.hero-tag{font-size:clamp(20px,2.7vw,33px);font-weight:500;letter-spacing:-.01em;margin:40px auto 14px;max-width:780px;line-height:1.25}
+body.desi-mode .hero-tag{font-weight:700}
+.hero-p{font-size:13px;letter-spacing:.32em;color:var(--amber);text-transform:uppercase;font-weight:600}
+.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:46px}
+.hud{position:absolute;z-index:2;font-family:var(--mono);font-size:11px;line-height:1.9;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,179,0,.8)}
+.hud b{color:var(--text);font-weight:400}
+.hud .sc{color:var(--amber)}
+.hud-bl{left:var(--gutter);bottom:36px;text-align:left}
+.hud-br{right:var(--gutter);bottom:36px;text-align:right}
+.corner{position:absolute;width:22px;height:22px;border:1px solid rgba(255,179,0,.5);z-index:2}
+.corner.tl{top:calc(var(--nav-h) + 18px);left:var(--gutter);border-right:0;border-bottom:0}
+.corner.tr{top:calc(var(--nav-h) + 18px);right:var(--gutter);border-left:0;border-bottom:0}
+.corner.bl{bottom:18px;left:var(--gutter);border-right:0;border-top:0}
+.corner.br{bottom:18px;right:var(--gutter);border-left:0;border-top:0}
+.scroll-cue{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:10px;white-space:nowrap}
+.scroll-cue i{display:block;width:1px;height:44px;background:linear-gradient(180deg,var(--amber),transparent);animation:cue 1.8s var(--ease) infinite;transform-origin:top}
+@keyframes cue{0%{transform:scaleY(0);opacity:0}30%{opacity:1}100%{transform:scaleY(1);opacity:0}}
+
+/* entrance choreography */
+html.js .rv{opacity:0}
+body.ready .rv{animation:rise .95s var(--ease-out) both;animation-delay:calc(.12s + var(--i,0) * .1s)}
+@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+html.js .rv-s{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease-out),transform .9s var(--ease-out);transition-delay:var(--d,0s)}
+html.js .rv-s.in{opacity:1;transform:none}
+
+/* ═══════════════════════════════ TICKER ═══════════════════════════════ */
+.ticker-wrap{position:relative;z-index:2;overflow:hidden;padding:26px 0;margin-top:-30px}
+.ticker{overflow:hidden;border-top:1px solid rgba(255,179,0,.25);border-bottom:1px solid rgba(255,179,0,.25);background:linear-gradient(90deg,rgba(255,179,0,.09),rgba(255,179,0,.03) 50%,rgba(255,179,0,.09));transform:rotate(-1.2deg) scale(1.04)}
+.ticker-track{display:flex;width:max-content;padding:15px 0;animation:tick 34s linear infinite;will-change:transform}
+.ticker-track span{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;padding:0 22px;color:var(--text);line-height:1.8}
+.ticker-track i{color:var(--amber);font-style:normal;font-size:12px;line-height:1.8}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ═══════════════════════════════ SECTIONS ═══════════════════════════════ */
+.section{position:relative;padding:130px var(--gutter)}
+.container{max-width:1180px;margin:0 auto;position:relative}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--amber);margin-bottom:18px}
+.h2{font-family:var(--display);font-weight:900;font-size:clamp(32px,5.4vw,72px);line-height:1;letter-spacing:-.03em}
+.h2 .sc{color:var(--amber)}
+.section-head{margin-bottom:56px;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.section-head .lead{max-width:400px;color:var(--muted);font-size:15px;padding-bottom:6px}
+
+/* watermark */
+.protocol{overflow:hidden}
+.protocol::before{content:'SHEHERI';position:absolute;top:10px;left:50%;transform:translateX(-50%);font:900 clamp(120px,24vw,360px)/1 var(--display);color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.055);letter-spacing:-.04em;white-space:nowrap;pointer-events:none;user-select:none}
+
+/* ═══════════════════════════ GLASS + BENTO ═══════════════════════════ */
+.glass{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.016));backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.card{padding:34px;display:flex;flex-direction:column;gap:18px;min-height:280px;overflow:hidden;--mx:50%;--my:50%;transition:transform .3s var(--ease),border-color .5s,box-shadow .5s,opacity .9s var(--ease-out);transform-style:preserve-3d}
+.card-lg{grid-column:span 3;min-height:330px;padding:40px}
+.card-sm{grid-column:span 2}
+.card > *{position:relative;z-index:1}
+.card::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:radial-gradient(380px circle at var(--mx) var(--my),rgba(255,179,0,1),rgba(255,179,0,.25) 35%,transparent 65%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:0;transition:opacity .45s;pointer-events:none;z-index:0}
+.card::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(520px circle at var(--mx) var(--my),rgba(255,179,0,.14),transparent 45%);opacity:0;transition:opacity .45s;pointer-events:none;z-index:0}
+.card:hover{border-color:rgba(255,179,0,.35);box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 70px rgba(255,179,0,.13),inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(-6px)}
+.card:hover::before,.card:hover::after{opacity:1}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card-icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--amber);background:rgba(255,179,0,.08);border:1px solid rgba(255,179,0,.22);box-shadow:inset 0 0 20px rgba(255,179,0,.06);transition:box-shadow .5s,transform .5s var(--ease)}
+.card-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.card:hover .card-icon{box-shadow:0 0 28px rgba(255,179,0,.35),inset 0 0 20px rgba(255,179,0,.1);transform:translateY(-2px)}
+.card-idx{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;color:var(--dim);transition:color .4s}
+.card:hover .card-idx{color:var(--amber)}
+.card h3{font-family:var(--display);font-weight:700;font-size:clamp(20px,1.7vw,26px);line-height:1.15;letter-spacing:-.01em;margin-top:6px}
+.card-lg h3{font-size:clamp(24px,2.2vw,32px)}
+.card h3 .sc{color:var(--amber)}
+.card p{color:var(--muted);font-size:15px;max-width:46ch}
+.card-deco{margin-top:auto;padding-top:20px;font-family:var(--mono);font-size:10.5px;line-height:1.8;letter-spacing:.06em;color:rgba(255,179,0,.6);text-align:right;align-self:flex-end}
+
+/* ═══════════════════════════════ WAITLIST ═══════════════════════════════ */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+.waitlist{padding-top:40px}
+.wl-panel{max-width:820px;margin:0 auto;padding:70px 48px 56px;text-align:center;border-radius:30px;overflow:hidden}
+.wl-panel::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ang),transparent 0 60%,rgba(255,179,0,.15) 72%,rgba(255,179,0,.95) 82%,transparent 90% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:rot 7s linear infinite;pointer-events:none}
+@keyframes rot{to{--ang:360deg}}
+.wl-glow{position:absolute;inset:-30% -20%;background:radial-gradient(circle at 50% 0%,rgba(255,179,0,.2),transparent 45%);pointer-events:none}
+.wl-panel > *{position:relative}
+.wl-panel .h2{margin-bottom:18px}
+.wl-sub{color:var(--muted);max-width:520px;margin:0 auto;font-size:16px}
+.wl-form{display:flex;gap:12px;max-width:600px;margin:36px auto 0}
+.wl-field{flex:1;display:flex;align-items:center;gap:12px;padding:0 18px;height:58px;border-radius:10px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);transition:border-color .35s,box-shadow .35s,background .35s}
+.wl-field:focus-within{border-color:rgba(255,179,0,.85);background:rgba(0,0,0,.65);box-shadow:0 0 0 3px rgba(255,179,0,.14),0 0 32px rgba(255,179,0,.18)}
+.wl-prompt{color:var(--amber);font-size:13px;animation:blink 1.2s steps(2) infinite}
+.wl-field input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-family:var(--mono);font-size:14px;letter-spacing:.02em;caret-color:var(--amber);height:100%}
+.wl-field input::placeholder{color:var(--dim)}
+.wl-field input:-webkit-autofill{-webkit-text-fill-color:var(--text);-webkit-box-shadow:0 0 0 1000px #0b0b0d inset}
+.gotcha{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.wl-note{margin-top:22px;font-size:10.5px;letter-spacing:.24em;color:var(--dim);text-transform:uppercase}
+.wl-panel.done .wl-form{display:none}
+.success-msg{display:none;margin-top:36px;font-family:var(--display);font-weight:900;font-size:clamp(18px,2.6vw,28px);letter-spacing:.06em;color:var(--amber);text-shadow:0 0 30px rgba(255,179,0,.6)}
+.success-msg.active{display:block;animation:glitch-in .6s var(--ease-out) both}
+@keyframes glitch-in{0%{opacity:0;transform:skewX(20deg) translateX(-20px);filter:blur(6px)}50%{opacity:1;transform:skewX(-8deg);filter:blur(0)}100%{opacity:1;transform:skewX(0)}}
+
+/* ═══════════════════════════════ FOOTER ═══════════════════════════════ */
+.foot{position:relative;z-index:2;padding:60px var(--gutter) 40px;border-top:1px solid var(--line);background:linear-gradient(180deg,transparent,rgba(0,0,0,.6))}
+.foot-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.foot-mark{font-family:var(--display);font-weight:900;font-size:22px;letter-spacing:-.02em}
+.foot-mark span{color:var(--amber)}
+.foot-line{font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.foot-status{display:inline-flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+
+/* ═══════════════════════════════ RESPONSIVE ═══════════════════════════════ */
+@media (max-width:960px){
+  .bento{grid-template-columns:1fr 1fr}
+  .card-lg,.card-sm{grid-column:span 1}
+  .card-lg{min-height:280px}
+}
+@media (max-width:760px){
+  :root{--nav-h:64px}
+  .chip,.nav .btn-sm{display:none}
+  .brand-name{font-size:13px}
+  .lang-toggle{width:108px;height:36px}
+  .hero{padding-bottom:120px}
+  .eyebrow{font-size:10px;letter-spacing:.16em;white-space:nowrap;gap:8px}
+  .hero-tag{margin-top:30px}
+  .hero-cta{margin-top:36px}
+  .hero-cta .btn{width:100%;max-width:340px}
+  .hud-br,.corner,.scroll-cue{display:none}
+  .hud-bl{left:20px;bottom:30px}
+  .section{padding:90px var(--gutter)}
+  .section-head{margin-bottom:36px}
+  .bento{grid-template-columns:1fr;gap:14px}
+  .card,.card-lg{padding:28px;min-height:0}
+  .card-deco{display:none}
+  .wl-panel{padding:52px 22px 40px;border-radius:22px}
+  .wl-form{flex-direction:column}
+  .btn-lg{width:100%}
+  .glass{backdrop-filter:blur(12px) saturate(130%);-webkit-backdrop-filter:blur(12px) saturate(130%)}
+  .foot-inner{flex-direction:column;align-items:flex-start;gap:14px}
+}
+
+/* ═══════════════════════════ REDUCED MOTION ═══════════════════════════ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  html.js .rv,html.js .rv-s{opacity:1;transform:none;filter:none}
+  .ticker-track{animation:none}
+  .fx-bar{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ─── BOOT SEQUENCE ─── -->
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="13" stroke-opacity=".35"/><circle cx="16" cy="16" r="7"/><circle cx="16" cy="16" r="2.5" fill="currentColor" stroke="none"/></svg>SHEHERI</div>
+  <div class="boot-lines" id="boot-lines"></div>
+  <div class="boot-bar" id="boot-bar"><i></i></div>
+</div>
+
+<!-- ─── BACKGROUND ─── -->
+<canvas id="grid-canvas" aria-hidden="true"></canvas>
+<div class="fx fx-scan" aria-hidden="true"></div>
+<div class="fx fx-bar" aria-hidden="true"></div>
+<div class="fx fx-noise" aria-hidden="true"></div>
+<div class="fx fx-vignette" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><div class="cur-dot"></div><div class="cur-ring"></div></div>
+
+<!-- ─── NAV ─── -->
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Sheheri — back to top">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/>
+      <circle cx="16" cy="16" r="7" stroke="currentColor" stroke-width="1.5"/>
+      <circle class="ping" cx="16" cy="16" r="7" stroke="currentColor" stroke-width="1"/>
+      <circle cx="16" cy="16" r="2.5" fill="currentColor"/>
+      <path d="M16 3v4M16 25v4M3 16h4M25 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-name">SHEHERI</span>
+  </a>
+  <div class="nav-right">
+    <span class="chip"><i class="dot"></i><span data-i18n="chip">PRE-LAUNCH</span></span>
+    <button class="lang-toggle" id="lang-toggle" type="button" role="switch" aria-checked="false" aria-label="Language: English. Switch to Desi (Hinglish).">
+      <span class="lang-opt active" id="en-btn" data-l="en">EN</span>
+      <span class="lang-opt" id="hi-btn" data-l="hi">देसी</span>
+      <span class="lang-knob" aria-hidden="true"></span>
+    </button>
+    <a class="btn btn-ghost btn-sm" href="#waitlist"><span data-i18n="nav_cta">JOIN WAITLIST</span></a>
+  </div>
+</header>
+
+<main>
+  <!-- ─── HERO ─── -->
+  <section class="hero" id="top">
+    <i class="corner tl" aria-hidden="true"></i><i class="corner tr" aria-hidden="true"></i><i class="corner bl" aria-hidden="true"></i><i class="corner br" aria-hidden="true"></i>
+    <div class="hero-inner">
+      <p class="eyebrow mono rv" style="--i:0"><span id="term">anonymous · hyperlocal · ephemeral</span><span class="caret" aria-hidden="true"></span></p>
+      <h1 class="wordmark rv" id="hero-h1" style="--i:1"><span class="wm-text" id="wm-text" data-text="SHEHERI">SHEHERI</span><span class="wm-dot">.</span></h1>
+      <p class="production mono rv" style="--i:2">A Gloq Labs Production</p>
+      <p class="hero-tag rv" id="hero-tag" data-i18n="hero_tag" data-scramble style="--i:3">The Anonymous Nervous System of Your Streets.</p>
+      <p class="hero-p mono rv" id="hero-p" data-i18n="hero_p" data-scramble style="--i:4">NO NAMES. JUST VIBES.</p>
+      <div class="hero-cta rv" style="--i:5">
+        <a class="btn btn-primary" href="#waitlist"><span data-i18n="hero_cta">JOIN THE WAITLIST</span></a>
+        <a class="btn btn-ghost" href="#protocol"><span data-i18n="hero_cta2">SEE THE PROTOCOL</span></a>
+      </div>
+    </div>
+    <div class="hud hud-bl rv" style="--i:6">SECTOR: <b id="hud">MG_ROAD</b><br>SIGNAL: <b>ENCRYPTED</b></div>
+    <div class="hud hud-br rv" style="--i:6"><b id="coords">25.6180°N 85.1425°E</b><br>MODE: <b>GHOST</b></div>
+    <div class="scroll-cue mono rv" style="--i:7"><span data-i18n="scroll_cue">SCROLL TO DECRYPT</span><i aria-hidden="true"></i></div>
+  </section>
+
+  <!-- ─── TICKER ─── -->
+  <div class="ticker-wrap" aria-hidden="true"><div class="ticker"><div class="ticker-track" id="ticker"></div></div></div>
+
+  <!-- ─── THE PROTOCOL (features) ─── -->
+  <section class="section protocol" id="protocol">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="label rv-s" data-i18n="protocol_label">// THE PROTOCOL</p>
+          <h2 class="h2 rv-s" id="protocol-h" data-i18n="protocol_h" data-scramble style="--d:.08s">Rules of the grid.</h2>
+        </div>
+        <p class="lead rv-s" data-i18n="protocol_lead" style="--d:.16s">No profiles. No followers. Just your block, live — from the people standing on it.</p>
+      </div>
+
+      <div class="bento" id="bento">
+        <article class="glass card card-lg rv-s" style="--d:0s">
+          <div class="card-top">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v10l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2V10a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="11" r="1"/><circle cx="14.5" cy="11" r="1"/></svg></div>
+            <span class="card-idx">01 // GHOST</span>
+          </div>
+          <h3 id="f1-h" data-i18n="f1_h" data-scramble>Ghost Mode: ON.</h3>
+          <p id="f1-p" data-i18n="f1_p">No phone numbers, no tracking. Total anonymity for your unfiltered thoughts.</p>
+          <div class="card-deco">&gt; phone: null<br>&gt; name: null<br>&gt; trace: 0x000000</div>
+        </article>
+
+        <article class="glass card card-lg rv-s" style="--d:.1s">
+          <div class="card-top">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 7h9M4 12h16M4 17h7"/><circle cx="17" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg></div>
+            <span class="card-idx">02 // CONTROL</span>
+          </div>
+          <h3 id="f2-h" data-i18n="f2_h" data-scramble>Absolute Footprint Control.</h3>
+          <p id="f2-p" data-i18n="f2_p">Keep your posts forever, or let the community downvotes decide their fate. You control the narrative.</p>
+          <div class="card-deco">&gt; post.ttl = FOREVER | STREET_VOTE<br>&gt; post.owner = you</div>
+        </article>
+
+        <article class="glass card card-sm rv-s" style="--d:.05s">
+          <div class="card-top">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.6 6 .6-4.5 4.1 1.3 6L12 16.2l-5.3 3.1 1.3-6L3.5 9.2l6-.6z"/><path d="M12 1v1M12 22v1M1 12h1M22 12h1" stroke-opacity=".5"/></svg></div>
+            <span class="card-idx">03 // AURA</span>
+          </div>
+          <h3 id="f3-h" data-i18n="f3_h" data-scramble>Street Cred (Aura).</h3>
+          <p id="f3-p" data-i18n="f3_p">Earn respect. Your reputation is built by the streets, not by followers.</p>
+        </article>
+
+        <article class="glass card card-sm rv-s" style="--d:.15s">
+          <div class="card-top">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><path d="M9.3 10.2l1.9 1.9 3.6-3.8"/></svg></div>
+            <span class="card-idx">04 // VERIFIED</span>
+          </div>
+          <h3 id="f4-h" data-i18n="f4_h" data-scramble>GPS Verified Tea.</h3>
+          <p id="f4-p" data-i18n="f4_p">No fake news. You can only drop signals where you actually stand.</p>
+        </article>
+
+        <article class="glass card card-sm rv-s" style="--d:.25s">
+          <div class="card-top">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg></div>
+            <span class="card-idx">05 // SHADOW</span>
+          </div>
+          <h3 id="f5-h" data-i18n="f5_h" data-scramble>Shadow DMs.</h3>
+          <p id="f5-p" data-i18n="f5_p">End-to-end encrypted private chats. Safe, secure, and untraceable.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── WAITLIST ─── -->
+  <section class="section waitlist" id="waitlist">
+    <div class="container">
+      <div class="glass wl-panel rv-s" id="wl-panel">
+        <div class="wl-glow" aria-hidden="true"></div>
+        <p class="label" data-i18n="wl_label">// ACCESS REQUEST</p>
+        <h2 class="h2" id="f6-h" data-i18n="f6_h" data-scramble>Join the Grid.</h2>
+        <p class="wl-sub" data-i18n="wl_sub">Drop your email. You'll get the signal the moment the grid opens.</p>
+        <form id="waitlist-form" class="wl-form" action="https://formspree.io/f/mvzddgbw" method="POST">
+          <input type="hidden" name="_subject" value="New Sheheri waitlist signup">
+          <input type="text" name="_gotcha" class="gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label for="email" class="sr-only">Email</label>
+          <div class="wl-field">
+            <span class="wl-prompt mono" aria-hidden="true">&gt;_</span>
+            <input id="email" type="email" name="email" placeholder="your@email.com" required autocomplete="email" inputmode="email" spellcheck="false">
+          </div>
+          <button id="cta-btn" type="submit" class="btn btn-primary btn-lg"><span id="cta-text" data-i18n="cta">JOIN WAITLIST</span></button>
+        </form>
+        <div id="success-msg" class="success-msg" role="status" aria-live="polite">WELCOME TO THE GRID.</div>
+        <p class="mono wl-note" data-i18n="wl_note">NO SPAM. NO TRACKING. JUST THE DROP.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="container foot-inner">
+    <div class="foot-mark">SHEHERI<span>.</span></div>
+    <p class="mono foot-line" data-i18n="foot_line">A Gloq Labs production. Built for the streets of India.</p>
+    <p class="mono foot-status"><i class="dot"></i><span data-i18n="foot_status">GRID STATUS: PRE-LAUNCH</span>&nbsp;· © 2026</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+
+/* ═══════════════════════════════ CONFIG ═══════════════════════════════ */
+const CONFIG = {
+  hudOrigin: { lat: 25.6180, lng: 85.1425 },   // HUD coordinates drift around this point (Patna). Change to your launch city.
+  sectorInterval: 3400,                         // ms between SECTOR names in the HUD
+  bootDuration: 1250                            // ms for the boot sequence (skipped on repeat visits + reduced motion)
+};
+
+const STREETS_EN = ["MG_ROAD", "CYBER_CITY", "PARK_AVENUE", "OLD_TOWN", "INDRA_HUB", "MALL_GALI"];
+const STREETS_HI = ["एमजी_रोड", "साइबर_सिटी", "पार्क_एवेन्यू", "पुरानी_दिल्ली", "इंद्रा_हब", "मॉल_गली"];
+
+/* ═══════════════════════════════ CONTENT ═══════════════════════════════ */
+const CONTENT = {
+  en: {
+    eyebrow: "anonymous · hyperlocal · ephemeral",
+    hero_tag: "The Anonymous Nervous System of Your Streets.",
+    hero_p: "NO NAMES. JUST VIBES.",
+    chip: "PRE-LAUNCH",
+    nav_cta: "JOIN WAITLIST",
+    hero_cta: "JOIN THE WAITLIST",
+    hero_cta2: "SEE THE PROTOCOL",
+    scroll_cue: "SCROLL TO DECRYPT",
+    ticker: ["NO PHONE NUMBERS", "NO TRACKING", "GPS-VERIFIED", "END-TO-END ENCRYPTED", "EPHEMERAL BY DESIGN", "STREET CRED ONLY", "NO NAMES. JUST VIBES."],
+    protocol_label: "// THE PROTOCOL",
+    protocol_h: "Rules of the grid.",
+    protocol_lead: "No profiles. No followers. Just your block, live — from the people standing on it.",
+    f1_h: "Ghost Mode: ON.", f1_p: "No phone numbers, no tracking. Total anonymity for your unfiltered thoughts.",
+    f2_h: "Absolute Footprint Control.", f2_p: "Keep your posts forever, or let the community downvotes decide their fate. You control the narrative.",
+    f3_h: "Street Cred (Aura).", f3_p: "Earn respect. Your reputation is built by the streets, not by followers.",
+    f4_h: "GPS Verified Tea.", f4_p: "No fake news. You can only drop signals where you actually stand.",
+    f5_h: "Shadow DMs.", f5_p: "End-to-end encrypted private chats. Safe, secure, and untraceable.",
+    wl_label: "// ACCESS REQUEST",
+    f6_h: "Join the Grid.",
+    wl_sub: "Drop your email. You'll get the signal the moment the grid opens.",
+    cta: "JOIN WAITLIST",
+    wl_note: "NO SPAM. NO TRACKING. JUST THE DROP.",
+    email_ph: "your@email.com",
+    success: "WELCOME TO THE GRID.",
+    loading: "INITIALIZING...",
+    retry: "TRY AGAIN",
+    foot_line: "A Gloq Labs production. Built for the streets of India.",
+    foot_status: "GRID STATUS: PRE-LAUNCH",
+    toggle_label: "Language: English. Switch to Desi (Hinglish).",
+    sectors: STREETS_EN
+  },
+  hi: {
+    eyebrow: "gumnaam · hyperlocal · raat me gayab",
+    hero_tag: "Apne gully ka scene.",
+    hero_p: "NO NAAM, SIRF भौकाल",
+    chip: "PRE-LAUNCH",
+    nav_cta: "WAITLIST",
+    hero_cta: "WAITLIST MEIN GHUS",
+    hero_cta2: "PROTOCOL DEKH",
+    scroll_cue: "SCROLL KAR, DECRYPT HOGA",
+    ticker: ["KOI NUMBER NAHI", "KOI TRACKING NAHI", "GPS-VERIFIED", "END-TO-END ENCRYPTED", "TERA POST, TERA RULE", "SIRF STREET CRED", "NO NAAM, SIRF भौकाल"],
+    protocol_label: "// PROTOCOL",
+    protocol_h: "Grid ke rules.",
+    protocol_lead: "Na profile, na followers. Bas tera mohalla, live — jo wahan khade hain unse seedha.",
+    f1_h: "एकदम GHOST.", f1_p: "Koi number nahi, koi tracking nahi. Bas teri aur mohalle ki unfiltered awaaz.",
+    f2_h: "TERA POST, TERA RULE.", f2_p: "Post hamesha ke liye rakhna hai, ya mohalle ke downvotes pe chhodna hai? Awaaz teri, control tera.",
+    f3_h: "STREET Cred.", f3_p: "Apna 'Aura' badha. Followers se nahi, street respect se legend ban.",
+    f4_h: "GROUND Report.", f4_p: "GPS-verified intel. Hawa me phekna allowed nahi, seedha spot se update.",
+    f5_h: "SHADOW DMs.", f5_p: "End-to-end encrypted chats. Jo baatein private hain, wo private hi rahengi.",
+    wl_label: "// ACCESS REQUEST",
+    f6_h: "AAJA Grid Me.",
+    wl_sub: "Email daal. Grid khulte hi pehla signal tujhe milega.",
+    cta: "WAITLIST MEIN GHUS",
+    wl_note: "NO SPAM. NO TRACKING. SIRF DROP.",
+    email_ph: "tera@email.com",
+    success: "WELCOME TO THE UNDERGROUND, BHAU.",
+    loading: "GHUS RAHE HAIN...",
+    retry: "WAPAS TRY KARO",
+    foot_line: "Ek Gloq Labs production. India ki galiyon ke liye.",
+    foot_status: "GRID STATUS: PRE-LAUNCH",
+    toggle_label: "Language: Desi. Switch to English.",
+    sectors: STREETS_HI
+  }
+};
+
+/* ═══════════════════════════════ HELPERS ═══════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+
+/* ═══════════════════════════ TEXT SCRAMBLE ═══════════════════════════ */
+class Scramble {
+  constructor(el, chars) {
+    this.el = el;
+    this.chars = chars || '!<>-_\\/[]{}=+*^?#01';
+    this.raf = 0; this.frame = 0; this.queue = [];
+    this.tick = this.tick.bind(this);
+  }
+  setText(text, opts = {}) {
+    const from = opts.from != null ? opts.from : this.el.textContent;
+    const speed = opts.speed || 1;
+    const len = Math.max(from.length, text.length);
+    this.queue = [];
+    for (let i = 0; i < len; i++) {
+      const start = Math.floor(rand(10) * speed);
+      const end = start + Math.floor(rand(4, 14) * speed);
+      this.queue.push({ from: from[i] || '', to: text[i] || '', start, end, ch: '' });
+    }
+    cancelAnimationFrame(this.raf);
+    this.frame = 0;
+    return new Promise(res => { this.resolve = res; this.tick(); });
+  }
+  stop() { cancelAnimationFrame(this.raf); this.queue = []; }
+  tick() {
+    let out = '', done = 0;
+    for (const q of this.queue) {
+      if (this.frame >= q.end) { done++; out += esc(q.to); }
+      else if (this.frame >= q.start) {
+        if (!q.ch || Math.random() < .3) q.ch = this.chars[Math.floor(Math.random() * this.chars.length)];
+        out += '<span class="sc">' + esc(q.ch) + '</span>';
+      } else out += esc(q.from);
+    }
+    this.el.innerHTML = out;
+    if (done === this.queue.length) {
+      this.el.textContent = this.queue.map(q => q.to).join('');
+      if (this.resolve) this.resolve();
+    } else { this.raf = requestAnimationFrame(this.tick); this.frame++; }
+  }
+}
+const scramblers = new WeakMap();
+const scr = (el, chars) => { let s = scramblers.get(el); if (!s) { s = new Scramble(el, chars); scramblers.set(el, s); } return s; };
+
+/* ═══════════════════════ THE GRID — canvas background ═══════════════════════ */
+const Grid = (() => {
+  const cv = $('#grid-canvas');
+  const ctx = cv.getContext('2d', { alpha: false });
+  const hasConic = typeof ctx.createConicGradient === 'function';
+  const CELL = 64, TRAIL = Math.PI * 0.42, SWEEP_SPEED = 0.011;
+  let W = 0, H = 0, DPR = 1, R = 0;
+  let nodes = [], pulses = [], labels = [];
+  let sweep = 0, last = 0, t0 = performance.now(), raf = 0, running = false, frameNo = 0, lowPower = false, nextAuto = 0;
+  let sectors = STREETS_EN, hot = false;
+  const M = { x: 0, y: 0, tx: 0, ty: 0, active: false, last: -1e9 };
+  const AMBER = a => `rgba(255,${hot ? 150 : 179},0,${a})`;
+
+  function seed() {
+    const n = coarse ? 60 : clamp(Math.round(W * H / 11000), 60, 170);
+    nodes = [];
+    for (let i = 0; i < n; i++) nodes.push({
+      x: rand(W), y: rand(H), vx: rand(-.2, .2), vy: rand(-.2, .2), r: rand(1, 2.4), a: rand(.2, .7), ping: 0,
+      id: Math.floor(rand(0x1000, 0xffff)).toString(16).toUpperCase()
+    });
+  }
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    const reseed = !nodes.length || Math.abs(w - W) > 40 || Math.abs(h - H) > 160;
+    W = w; H = h; DPR = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    R = Math.hypot(W, H) * 0.55;
+    if (!M.active) { M.x = M.tx = W / 2; M.y = M.ty = H * 0.42; }
+    if (reseed) seed(); else nodes.forEach(n => { n.x = clamp(n.x, 0, W); n.y = clamp(n.y, 0, H); });
+    if (!running) draw(performance.now(), true);
+  }
+
+  function drawSweep() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (hasConic) {
+      const g = ctx.createConicGradient(sweep - TRAIL, M.x, M.y);
+      const f = TRAIL / (Math.PI * 2);
+      g.addColorStop(0, AMBER(0));
+      g.addColorStop(f * .85, AMBER(.13));
+      g.addColorStop(f, AMBER(.3));
+      g.addColorStop(Math.min(1, f + .002), AMBER(0));
+      g.addColorStop(1, AMBER(0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(M.x, M.y, R, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const N = 26;
+      for (let i = 0; i < N; i++) {
+        const a0 = sweep - TRAIL * (1 - i / N), a1 = a0 + TRAIL / N + .01;
+        ctx.fillStyle = AMBER(.3 * Math.pow(i / N, 2));
+        ctx.beginPath(); ctx.moveTo(M.x, M.y); ctx.arc(M.x, M.y, R, a0, a1); ctx.closePath(); ctx.fill();
+      }
+    }
+    const ex = M.x + Math.cos(sweep) * R, ey = M.y + Math.sin(sweep) * R;
+    for (const [w, a] of [[7, .05], [3, .18], [1, .9]]) {
+      ctx.strokeStyle = AMBER(a); ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(M.x, M.y); ctx.lineTo(ex, ey); ctx.stroke();
+    }
+    ctx.restore();
+    const fade = ctx.createRadialGradient(M.x, M.y, R * .12, M.x, M.y, R);
+    fade.addColorStop(0, 'rgba(5,5,5,0)'); fade.addColorStop(.55, 'rgba(5,5,5,.35)'); fade.addColorStop(1, 'rgba(5,5,5,.92)');
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawGrid(t) {
+    const px = (M.x - W / 2) * -.05 + t * 5, py = (M.y - H / 2) * -.05 + t * 2.5;
+    const ox = ((px % CELL) + CELL) % CELL, oy = ((py % CELL) + CELL) % CELL;
+    const g = ctx.createRadialGradient(M.x, M.y, 0, M.x, M.y, Math.max(W, H) * .6);
+    g.addColorStop(0, AMBER(.34)); g.addColorStop(.3, AMBER(.1)); g.addColorStop(1, 'rgba(255,255,255,.03)');
+    ctx.strokeStyle = g; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = ox - CELL; x <= W + CELL; x += CELL) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+    for (let y = oy - CELL; y <= H + CELL; y += CELL) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+    ctx.stroke();
+    const RR = 230;
+    ctx.fillStyle = AMBER(1);
+    const x0 = Math.floor((M.x - RR - ox) / CELL) * CELL + ox, y0 = Math.floor((M.y - RR - oy) / CELL) * CELL + oy;
+    for (let x = x0; x <= M.x + RR; x += CELL) for (let y = y0; y <= M.y + RR; y += CELL) {
+      const d = Math.hypot(x - M.x, y - M.y); if (d > RR) continue;
+      const a = 1 - d / RR; ctx.globalAlpha = a * a * .9;
+      ctx.fillRect(x - 2, y, 5, 1); ctx.fillRect(x, y - 2, 1, 5);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawRings(t) {
+    const base = Math.min(W, H), rr = [base * .16, base * .32, base * .5];
+    ctx.save(); ctx.translate(M.x, M.y); ctx.lineWidth = 1;
+    ctx.strokeStyle = AMBER(.16); ctx.beginPath(); ctx.arc(0, 0, rr[0], 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([3, 9]); ctx.lineDashOffset = -t * 18; ctx.strokeStyle = AMBER(.22);
+    ctx.beginPath(); ctx.arc(0, 0, rr[1], 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle = AMBER(.1);
+    ctx.beginPath(); ctx.arc(0, 0, rr[2], 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(t * .08); ctx.strokeStyle = AMBER(.35); ctx.beginPath();
+    for (let i = 0; i < 48; i++) {
+      const a = i / 48 * Math.PI * 2, L = i % 6 ? 4 : 10, c = Math.cos(a), s = Math.sin(a);
+      ctx.moveTo(c * rr[2], s * rr[2]); ctx.lineTo(c * (rr[2] + L), s * (rr[2] + L));
+    }
+    ctx.stroke();
+    ctx.rotate(-t * .08); ctx.strokeStyle = AMBER(.28);
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.moveTo(0, -14); ctx.lineTo(0, 14); ctx.stroke();
+    ctx.restore();
+  }
+
+  function updateNodes(dt) {
+    const step = SWEEP_SPEED * dt + 1e-4, TAU = Math.PI * 2;
+    for (const n of nodes) {
+      n.x += n.vx * dt; n.y += n.vy * dt;
+      if (n.x < -10) n.x = W + 10; else if (n.x > W + 10) n.x = -10;
+      if (n.y < -10) n.y = H + 10; else if (n.y > H + 10) n.y = -10;
+      const dx = n.x - M.x, dy = n.y - M.y, d = Math.hypot(dx, dy);
+      if (d < 150 && d > .01) { const f = (150 - d) / 150 * .9 * dt; n.x += dx / d * f; n.y += dy / d * f; }
+      let ang = Math.atan2(dy, dx); if (ang < 0) ang += TAU;
+      const diff = (sweep - ang + TAU) % TAU;
+      if (diff < step && d < R * .8) {
+        n.ping = 1;
+        if (labels.length < 5 && Math.random() < .2) labels.push({ x: n.x, y: n.y, text: '#' + n.id + ' · ' + sectors[Math.floor(rand(sectors.length))], life: 1 });
+      }
+      n.ping *= Math.pow(.962, dt);
+    }
+  }
+
+  function drawLinks() {
+    const L = 110, L2 = L * L;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x; if (dx > L || dx < -L) continue;
+        const dy = a.y - b.y; if (dy > L || dy < -L) continue;
+        const d2 = dx * dx + dy * dy; if (d2 > L2) continue;
+        const p = Math.max(a.ping, b.ping), al = (1 - Math.sqrt(d2) / L) * (.07 + .5 * p);
+        ctx.strokeStyle = p > .05 ? AMBER(al) : `rgba(255,255,255,${al})`;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+  }
+
+  function drawNodes() {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const n of nodes) {
+      if (n.ping > .02) {
+        const gr = 6 + 26 * n.ping;
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, gr);
+        g.addColorStop(0, AMBER(.85 * n.ping)); g.addColorStop(.4, AMBER(.25 * n.ping)); g.addColorStop(1, AMBER(0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, gr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = n.ping > .05 ? AMBER(.6 + .4 * n.ping) : `rgba(255,255,255,${n.a * .55})`;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPulses(dt) {
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i];
+      p.r += p.v * dt; p.life -= p.decay * dt;
+      if (p.life <= 0) { pulses.splice(i, 1); continue; }
+      ctx.strokeStyle = AMBER(p.life * .7); ctx.lineWidth = p.w;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = AMBER(p.life * .25); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .72, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function drawLabels(dt) {
+    ctx.font = '10px "JetBrains Mono", monospace'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+    for (let i = labels.length - 1; i >= 0; i--) {
+      const l = labels[i]; l.life -= .009 * dt;
+      if (l.life <= 0) { labels.splice(i, 1); continue; }
+      const a = Math.min(1, l.life * 2) * .9, flip = l.x > W - 170, s = flip ? -1 : 1;
+      ctx.strokeStyle = AMBER(a * .5); ctx.beginPath();
+      ctx.moveTo(l.x + 4 * s, l.y - 4); ctx.lineTo(l.x + 14 * s, l.y - 14); ctx.lineTo(l.x + 22 * s, l.y - 14); ctx.stroke();
+      ctx.fillStyle = AMBER(a); ctx.textAlign = flip ? 'right' : 'left';
+      ctx.fillText(l.text, l.x + 26 * s, l.y - 14);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  function autoSignal(now) {
+    if (now < nextAuto) return;
+    nextAuto = now + rand(1800, 3600);
+    if (!nodes.length) return;
+    const n = nodes[Math.floor(rand(nodes.length))];
+    n.ping = 1; pulse(n.x, n.y, false);
+  }
+
+  function draw(now, once) {
+    if (!once) raf = requestAnimationFrame(draw);
+    frameNo++;
+    /* hero off-screen: glass cards sit on top, so throttle (desktop) or freeze (touch) to keep backdrop-blur cheap */
+    if (!once && lowPower && (coarse || frameNo % 4)) return;
+    const dt = once ? 1 : clamp((now - last) / 16.667, .2, 3.5); last = now;
+    const t = (now - t0) / 1000;
+    const idle = now - M.last > 3500;
+    if (idle) { M.tx = W / 2 + Math.cos(t * .23) * W * .1; M.ty = H * .42 + Math.sin(t * .31) * H * .07; }
+    const k = 1 - Math.pow(.92, dt);
+    M.x += (M.tx - M.x) * k; M.y += (M.ty - M.y) * k;
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H);
+    sweep = (sweep + SWEEP_SPEED * dt) % (Math.PI * 2);
+    drawSweep(); drawGrid(t); drawRings(t);
+    updateNodes(dt); drawLinks(); drawNodes(); drawPulses(dt); drawLabels(dt);
+    autoSignal(now);
+  }
+
+  function pulse(x, y, big) { pulses.push({ x, y, r: 2, v: big ? 5.5 : 2.6, life: 1, decay: big ? .0065 : .012, w: big ? 2 : 1.5 }); }
+  function burst() {
+    for (let i = 0; i < 4; i++) setTimeout(() => pulse(W / 2, H / 2, true), i * 160);
+    nodes.forEach(n => { n.ping = Math.max(n.ping, .9); });
+  }
+  function onMove(e) { M.tx = e.clientX; M.ty = e.clientY; M.active = true; M.last = performance.now(); }
+  function start() { if (running || reduced) return; running = true; last = performance.now(); raf = requestAnimationFrame(draw); }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerdown', e => { onMove(e); pulse(e.clientX, e.clientY, false); }, { passive: true });
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  window.addEventListener('resize', resize);
+  resize(); start();
+
+  return { pulse, burst, setSectors: s => { sectors = s; }, setHot: h => { hot = h; }, setLowPower: v => { lowPower = v; }, el: cv };
+})();
+
+/* ═══════════════════════════════ DOM REFS ═══════════════════════════════ */
+const body = document.body;
+const nav = $('#nav');
+const toggle = $('#lang-toggle'), enBtn = $('#en-btn'), hiBtn = $('#hi-btn');
+const flash = $('#flash');
+const wordmark = $('#hero-h1'), wmText = $('#wm-text');
+const term = $('#term');
+const hudEl = $('#hud'), coordsEl = $('#coords');
+const ticker = $('#ticker');
+const form = $('#waitlist-form'), ctaBtn = $('#cta-btn'), ctaText = $('#cta-text'), emailEl = $('#email'), successDiv = $('#success-msg'), wlPanel = $('#wl-panel');
+
+/* ═══════════════════════════════ LANGUAGE ═══════════════════════════════ */
+let lang = 'en', isDesi = false, sectorIdx = 0, typeTimer = 0;
+
+function typeText(el, text, speed = 30) {
+  clearTimeout(typeTimer);
+  el.textContent = '';
+  let i = 0;
+  (function step() {
+    el.textContent = text.slice(0, ++i);
+    if (i < text.length) typeTimer = setTimeout(step, speed + Math.random() * 40);
+  })();
+}
+function renderTicker(items) {
+  const one = items.map(t => `<span>${esc(t)}</span><i>✦</i>`).join('');
+  const half = one.repeat(6);
+  ticker.innerHTML = half + half;
+}
+function runFlash() {
+  flash.classList.remove('run'); void flash.offsetWidth; flash.classList.add('run');
+}
+
+function setLang(next, opts = {}) {
+  const animate = !opts.silent && !reduced;
+  lang = next; isDesi = lang === 'hi';
+  const data = CONTENT[lang];
+
+  body.classList.toggle('desi-mode', isDesi);
+  toggle.classList.toggle('is-hi', isDesi);
+  toggle.setAttribute('aria-checked', String(isDesi));
+  toggle.setAttribute('aria-label', data.toggle_label);
+  enBtn.classList.toggle('active', !isDesi);
+  hiBtn.classList.toggle('active', isDesi);
+
+  if (animate) {
+    runFlash();
+    toggle.classList.remove('switching'); void toggle.offsetWidth; toggle.classList.add('switching');
+    wordmark.classList.add('glitch'); setTimeout(() => wordmark.classList.remove('glitch'), 400);
+  }
+
+  $$('[data-i18n]').forEach(el => {
+    const val = data[el.dataset.i18n];
+    if (val == null) return;
+    if (animate && el.hasAttribute('data-scramble')) scr(el).setText(val);
+    else el.textContent = val;
+  });
+
+  emailEl.placeholder = data.email_ph;
+  if (!successDiv.classList.contains('active')) successDiv.textContent = data.success;
+  renderTicker(data.ticker);
+  scr(hudEl, '01#_/<>').stop();
+  hudEl.textContent = data.sectors[sectorIdx];
+  Grid.setSectors(data.sectors); Grid.setHot(isDesi);
+  if (body.classList.contains('ready')) { if (animate) typeText(term, data.eyebrow); else term.textContent = data.eyebrow; }
+
+  try { localStorage.setItem('sheheri_lang', lang); } catch (e) {}
+}
+
+toggle.addEventListener('click', e => {
+  const opt = e.target.closest('.lang-opt');
+  const target = opt ? opt.dataset.l : (isDesi ? 'en' : 'hi');
+  if (target !== lang) setLang(target);
+});
+
+/* initial language: saved → browser hint → english */
+(() => {
+  let initial = 'en';
+  try { initial = localStorage.getItem('sheheri_lang') || ((navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en'); } catch (e) {}
+  setLang(initial === 'hi' ? 'hi' : 'en', { silent: true });
+})();
+
+/* ═══════════════════════════════ BOOT + INTRO ═══════════════════════════════ */
+function heroIntro() {
+  const data = CONTENT[lang];
+  if (reduced) { term.textContent = data.eyebrow; return; }
+  setTimeout(() => scr(wmText, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#_').setText('SHEHERI', { from: '#######', speed: 1.4 }), 220);
+  setTimeout(() => typeText(term, data.eyebrow), 520);
+}
+(function runBoot() {
+  const boot = $('#boot');
+  let skip = reduced;
+  try { skip = skip || sessionStorage.getItem('sheheri_boot') === '1'; } catch (e) {}
+  const finish = () => {
+    if (body.classList.contains('ready')) return;
+    body.classList.add('ready');
+    boot.classList.add('out');
+    setTimeout(() => boot.remove(), 700);
+    try { sessionStorage.setItem('sheheri_boot', '1'); } catch (e) {}
+    heroIntro();
+  };
+  if (skip) { boot.remove(); body.classList.add('ready'); heroIntro(); return; }
+  const lines = ['> booting sheheri.grid', '> locating sector ........... OK', '> identity .................. GHOST', '> encryption ................ E2E', '> entering the underground_'];
+  const box = $('#boot-lines'), bar = $('#boot-bar i');
+  lines.forEach((l, i) => setTimeout(() => { const d = document.createElement('div'); d.textContent = l; box.appendChild(d); }, 100 + i * 150));
+  setTimeout(() => { bar.style.width = '100%'; }, 80);
+  setTimeout(finish, CONFIG.bootDuration);
+  boot.addEventListener('click', finish);
+})();
+
+/* ═══════════════════════════════ HUD ═══════════════════════════════ */
+setInterval(() => {
+  sectorIdx = (sectorIdx + 1) % 6;
+  const name = CONTENT[lang].sectors[sectorIdx];
+  if (reduced) hudEl.textContent = name; else scr(hudEl, '01#_/<>').setText(name);
+}, CONFIG.sectorInterval);
+
+let coordsTick = 0;
+window.addEventListener('pointermove', e => {
+  const now = performance.now(); if (now - coordsTick < 90) return; coordsTick = now;
+  const lat = CONFIG.hudOrigin.lat + (.5 - e.clientY / innerHeight) * .02;
+  const lng = CONFIG.hudOrigin.lng + (e.clientX / innerWidth - .5) * .03;
+  coordsEl.textContent = `${lat.toFixed(4)}°N ${lng.toFixed(4)}°E`;
+}, { passive: true });
+
+/* ═══════════════════════════════ SCROLL ═══════════════════════════════ */
+function onScroll() {
+  const y = scrollY;
+  nav.classList.toggle('scrolled', y > 30);
+  Grid.el.style.opacity = clamp(1 - y / (innerHeight * 1.2), .3, 1).toFixed(3);
+}
+window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+new IntersectionObserver(es => {
+  const out = !es[0].isIntersecting;
+  Grid.setLowPower(out);
+  body.classList.toggle('hero-out', out);
+}, { threshold: .04 }).observe($('#top'));
+
+const io = new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+}), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+$$('.rv-s').forEach(el => io.observe(el));
+
+/* ═══════════════════════════ CARDS: spotlight + tilt ═══════════════════════════ */
+if (finePointer) $$('.card').forEach(card => {
+  card.addEventListener('pointermove', e => {
+    const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    card.style.setProperty('--mx', x + 'px'); card.style.setProperty('--my', y + 'px');
+    const rx = (y / r.height - .5) * -5, ry = (x / r.width - .5) * 5;
+    card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-6px)`;
+  });
+  card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+});
+
+/* ═══════════════════════════════ CURSOR ═══════════════════════════════ */
+if (finePointer) {
+  const cur = $('#cursor'), dot = $('.cur-dot', cur), ring = $('.cur-ring', cur);
+  let mx = -100, my = -100, rx = -100, ry = -100;
+  window.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  window.addEventListener('pointerdown', () => cur.classList.add('down'));
+  window.addEventListener('pointerup', () => cur.classList.remove('down'));
+  document.addEventListener('mouseover', e => { cur.classList.toggle('hover', !!(e.target.closest && e.target.closest('a,button,input,.card,.lang-toggle'))); });
+  document.documentElement.addEventListener('mouseleave', () => { cur.style.opacity = '0'; });
+  document.documentElement.addEventListener('mouseenter', () => { cur.style.opacity = '1'; });
+  let lastT = performance.now();
+  (function loop(now) {
+    const k = 1 - Math.pow(.82, Math.min(4, ((now || lastT) - lastT) / 16.667)); lastT = now || lastT;
+    rx += (mx - rx) * k; ry += (my - ry) * k;
+    dot.style.transform = `translate3d(${mx}px,${my}px,0)`;
+    ring.style.transform = `translate3d(${rx.toFixed(1)}px,${ry.toFixed(1)}px,0)`;
+    requestAnimationFrame(loop);
+  })(lastT);
+}
+
+/* ═══════════════════════════ PERIODIC GLITCH ═══════════════════════════ */
+if (!reduced) setInterval(() => {
+  if (Math.random() < .6 && !wordmark.classList.contains('glitch')) {
+    wordmark.classList.add('glitch');
+    setTimeout(() => wordmark.classList.remove('glitch'), 400);
+  }
+}, 4200);
+
+/* CTA links → scroll + focus the field */
+$$('a[href="#waitlist"]').forEach(a => a.addEventListener('click', () => setTimeout(() => emailEl.focus({ preventScroll: true }), 850)));
+
+/* ═══════════════════════════════ WAITLIST FORM ═══════════════════════════════ */
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = CONTENT[lang];
+  ctaText.textContent = data.loading;
+  ctaBtn.classList.add('loading'); ctaBtn.disabled = true;
+  try {
+    const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } });
+    if (!response.ok) throw new Error('Request failed: ' + response.status);
+    wlPanel.classList.add('done');
+    successDiv.textContent = data.success;
+    successDiv.classList.add('active');
+    Grid.burst();
+  } catch (err) {
+    ctaText.textContent = data.retry;
+    ctaBtn.classList.remove('loading'); ctaBtn.disabled = false;
+    setTimeout(() => { ctaText.textContent = CONTENT[lang].cta; }, 2200);
+  }
+});
+})();
+</script>
+</body>
+</html>

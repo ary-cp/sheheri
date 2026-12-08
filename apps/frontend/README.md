@@ -20,6 +20,33 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Sheheri settings
+
+`.env.local` (see `.env.example`):
+
+- `NEXT_PUBLIC_API_BASE_URL`: the API, ending in `/api`. It is fixed into the
+  build, so set it before `npm run build`; a build without it calls
+  `http://localhost:8000/api` on each visitor's own computer.
+- `NEXT_PUBLIC_MEDIA_HOSTS`: extra https hosts allowed to serve images (keep in
+  step with the API's `MEDIA_URL_HOSTS`). This server's `/uploads/`, Cloudinary
+  and the demo's Unsplash photos are always allowed; images from any other
+  address are not shown.
+
+**The app and the API must be on the same site.** The session cookie is
+`SameSite=Lax`, so browsers only send it to an API on the same registrable
+domain: `sheheri.app` with `api.sheheri.app` works, `sheheri.vercel.app` with
+`sheheri.onrender.com` does not (every visit would create a new anonymous
+account). Locally, use one host name everywhere: open `http://localhost:3000`,
+with the API at `http://localhost:8000` and the backend's `FRONTEND_BASE_URL`
+and `GOOGLE_REDIRECT_URI` on `localhost` too (not `127.0.0.1`). If the cookie is
+not kept, the app now says so instead of quietly starting a new account.
+
+`next.config.ts` sends security headers on every page: a Content Security
+Policy (scripts and styles only from the app itself, network calls only to the
+API and the map tiles, no framing by other sites), `X-Frame-Options`,
+`X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. If you add
+a new outside service (fonts, analytics, another map), add its host there.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

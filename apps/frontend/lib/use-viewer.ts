@@ -1,45 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useViewerContext } from './viewer-context';
 
-import {
-  bootstrapViewer,
-  readViewerId,
-  storeViewerId,
-  type UserSummary,
-} from './api';
-
+/**
+ * Viewer state hook (Task 1 · cookie auth).
+ * Now proxies to the global ViewerContext to prevent redundant fetches
+ * on every page navigation.
+ */
 export function useViewer() {
-  const [viewer, setViewer] = useState<UserSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const refreshViewer = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await bootstrapViewer(readViewerId());
-      setViewer(response.viewer);
-      storeViewerId(response.viewer.id);
-    } catch (caughtError) {
-      const message =
-        caughtError instanceof Error ? caughtError.message : 'Unable to load viewer.';
-      setError(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    refreshViewer();
-  }, []);
-
+  const context = useViewerContext();
+  
   return {
-    viewer,
-    loading,
-    error,
-    refreshViewer,
-    setViewer,
+    viewer: context.viewer,
+    loading: context.loading,
+    error: context.error,
+    status: context.status,
+    notice: context.notice,
+    dismissNotice: context.dismissNotice,
+    refreshViewer: context.refreshViewer,
+    setViewer: context.setViewer,
+    previous: context.previous,
+    acceptConsent: context.acceptConsent,
   };
 }

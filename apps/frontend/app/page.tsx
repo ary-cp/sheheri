@@ -1,381 +1,49 @@
 'use client';
-
 import Link from 'next/link';
-import { useDeferredValue, useEffect, useState, useTransition } from 'react';
-import { ArrowRight, Search, Sparkles, TrendingUp } from 'lucide-react';
-
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { LocateFixed, MapPin, Plus, Search, UserRound } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { PostCard } from '@/components/post-card';
-import {
-  castVote,
-  fetchFeed,
-  reportContent,
-  toggleBlock,
-  toggleBookmark,
-  type FeedResponse,
-  type PostRecord,
-} from '@/lib/api';
+import { FlashOffers } from '@/components/flash-offers';
+import { castVote, deletePost, reportContent, searchable, toggleBlock, toggleBookmark, type PostRecord } from '@/lib/api';
 import { useViewer } from '@/lib/use-viewer';
-
-const sortOptions = [
-  { label: 'Trending', value: 'trending' },
-  { label: 'Fresh', value: 'fresh' },
-  { label: 'Aura-led', value: 'aura' },
-];
-
+import { useLanguage } from '@/lib/language-context';
+import { useArea } from '@/lib/area-context';
+import { useFeed } from '@/lib/use-feed';
 export default function HomePage() {
-  const { viewer, loading: viewerLoading, error: viewerError } = useViewer();
-  const [feed, setFeed] = useState<FeedResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [searchText, setSearchText] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedPlace, setSelectedPlace] = useState('All');
-  const [selectedSort, setSelectedSort] = useState('trending');
-  const [message, setMessage] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [isPending, startTransition] = useTransition();
-  const deferredSearch = useDeferredValue(searchText);
-
+  const { viewer } = useViewer(), { lang, t } = useLanguage(), { area, locate, locating, error: locationError } = useArea();
+  const [mode, setMode] = useState('nearby'), [radius, setRadius] = useState(1000), [search, setSearch] = useState('');
+  const query = useDeferredValue(search);
+  const { feed, setFeed, loading, loadingMore, error, canResume, loadMore, retry } = useFeed({ sort: 'fresh', limit: 12, search: searchable(query), ...(mode === 'nearby' && area ? { user_lat: area.lat, user_lng: area.lng, radius_m: radius } : {}) }, viewer?.id);
+  const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!viewer) {
-      return;
-    }
-
-    let isCancelled = false;
-    const loadFeed = async () => {
-      setLoading(true);
-      setMessage(null);
-
-      try {
-        const response = await fetchFeed(
-          {
-            search: deferredSearch || undefined,
-            category: selectedCategory === 'All' ? undefined : selectedCategory,
-            place: selectedPlace === 'All' ? undefined : selectedPlace,
-            sort: selectedSort,
-            limit: 18,
-          },
-          viewer.id,
-        );
-
-        if (!isCancelled) {
-          setFeed(response);
-        }
-      } catch (caughtError) {
-        if (!isCancelled) {
-          setMessage(
-            caughtError instanceof Error
-              ? caughtError.message
-              : 'Unable to load the street feed.',
-          );
-        }
-      } finally {
-        if (!isCancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadFeed();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [
-    viewer,
-    deferredSearch,
-    selectedCategory,
-    selectedPlace,
-    selectedSort,
-    refreshKey,
-  ]);
-
-  function patchPost(updatedPost: PostRecord) {
-    setFeed((currentFeed) =>
-      currentFeed
-        ? {
-            ...currentFeed,
-            posts: currentFeed.posts.map((post) =>
-              post.id === updatedPost.id ? updatedPost : post,
-            ),
-          }
-        : currentFeed,
-    );
-  }
-
-  async function handleVote(postId: string, value: -1 | 1) {
-    if (!viewer) {
-      return;
-    }
-
-    try {
-      const response = await castVote(
-        { target_type: 'post', target_id: postId, value },
-        viewer.id,
-      );
-      patchPost(response.target as PostRecord);
-    } catch (caughtError) {
-      setMessage(caughtError instanceof Error ? caughtError.message : 'Vote failed.');
-    }
-  }
-
-  async function handleBookmark(postId: string) {
-    if (!viewer) {
-      return;
-    }
-
-    try {
-      const response = await toggleBookmark(postId, viewer.id);
-      patchPost(response.post);
-    } catch (caughtError) {
-      setMessage(caughtError instanceof Error ? caughtError.message : 'Save failed.');
-    }
-  }
-
-  async function handleReport(targetType: 'post' | 'user', targetId: string) {
-    if (!viewer) {
-      return;
-    }
-
-    const description = window.prompt('Tell Sheheri what feels off about this.');
-    if (!description) {
-      return;
-    }
-
-    try {
-      await reportContent(
-        {
-          target_type: targetType,
-          target_id: targetId,
-          description,
-        },
-        viewer.id,
-      );
-      setMessage('Report received. Thanks for keeping the street honest.');
-    } catch (caughtError) {
-      setMessage(caughtError instanceof Error ? caughtError.message : 'Report failed.');
-    }
-  }
-
-  async function handleBlock(userId: string) {
-    if (!viewer) {
-      return;
-    }
-
-    const confirmed = window.confirm(
-      'Block this person? Their stories and replies will disappear from your feed.',
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      await toggleBlock(userId, viewer.id);
-      setRefreshKey((value) => value + 1);
-      setMessage('Your feed has been updated.');
-    } catch (caughtError) {
-      setMessage(caughtError instanceof Error ? caughtError.message : 'Block failed.');
-    }
-  }
-
-  const heroActions = (
-    <div className="hero-tools">
-      <label className="search-shell">
-        <Search size={18} />
-        <input
-          aria-label="Search stories"
-          placeholder="Search place, tag, mood, or category"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-        />
-      </label>
-
-      <div className="hero-stat-row">
-        <div className="stat-card">
-          <span>Stories</span>
-          <strong>{feed?.stats.total_posts ?? '...'}</strong>
-        </div>
-        <div className="stat-card">
-          <span>Places</span>
-          <strong>{feed?.stats.total_places ?? '...'}</strong>
-        </div>
-        <div className="stat-card accent">
-          <span>Top mood</span>
-          <strong>{feed?.filters.top_tags[0]?.name ?? 'urban-hush'}</strong>
-        </div>
-      </div>
-    </div>
-  );
-
-  const sidebar = (
-    <>
-      <section className="sidebar-card">
-        <div className="sidebar-card-head">
-          <Sparkles size={16} />
-          <h3>Spotlight aura</h3>
-        </div>
-        {feed?.spotlight ? (
-          <div className="spotlight-card">
-            <p>{feed.spotlight.anonymous_name}</p>
-            <strong>{feed.spotlight.aura} aura</strong>
-            <span>{feed.spotlight.bio || 'This voice is resonating with the city.'}</span>
-          </div>
-        ) : (
-          <p className="subtle-copy">The strongest local voice shows up here.</p>
-        )}
-      </section>
-
-      <section className="sidebar-card">
-        <div className="sidebar-card-head">
-          <TrendingUp size={16} />
-          <h3>Trending places</h3>
-        </div>
-        <div className="sidebar-list">
-          {feed?.filters.places.map((place) => (
-            <Link key={place} href={`/place/${encodeURIComponent(place)}`} className="sidebar-link">
-              <span>{place}</span>
-              <ArrowRight size={15} />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="sidebar-card">
-        <div className="sidebar-card-head">
-          <Sparkles size={16} />
-          <h3>Signal tags</h3>
-        </div>
-        <div className="tag-cloud">
-          {feed?.filters.top_tags.map((tag) => (
-            <button
-              key={tag.name}
-              className="tag-cloud-chip"
-              onClick={() => setSearchText(tag.name)}
-              type="button"
-            >
-              #{tag.name}
-              <small>{tag.count}</small>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="sidebar-card warm-card">
-        <h3>Write like a local</h3>
-        <p>
-          Great Sheheri stories are specific, place-rooted, and honest about the mood of a
-          neighborhood.
-        </p>
-        <Link href="/post/new" className="secondary-btn">
-          Draft a story
-        </Link>
-      </section>
-    </>
-  );
-
-  return (
-    <AppShell
-      viewer={viewer}
-      title="Unfiltered stories, grounded in the places people actually live"
-      subtitle="The new feed is built around your DB pattern: identity, bookmarks, blocks, reports, aura history, and threaded replies."
-      actions={heroActions}
-      sidebar={sidebar}
-    >
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <p className="panel-kicker">Street feed</p>
-            <h3>What the city is saying right now</h3>
-          </div>
-          <Link href="/post/new" className="secondary-btn">
-            New story
-          </Link>
-        </div>
-
-        <div className="filter-row">
-          {sortOptions.map((option) => (
-            <button
-              key={option.value}
-              className={`filter-chip ${selectedSort === option.value ? 'active' : ''}`}
-              onClick={() =>
-                startTransition(() => {
-                  setSelectedSort(option.value);
-                })
-              }
-              type="button"
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="filter-row">
-          {['All', ...(feed?.filters.categories ?? [])].map((category) => (
-            <button
-              key={category}
-              className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
-              onClick={() =>
-                startTransition(() => {
-                  setSelectedCategory(category);
-                })
-              }
-              type="button"
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-
-        <div className="filter-row">
-          {['All', ...(feed?.filters.places ?? [])].map((place) => (
-            <button
-              key={place}
-              className={`filter-chip ${selectedPlace === place ? 'active' : ''}`}
-              onClick={() =>
-                startTransition(() => {
-                  setSelectedPlace(place);
-                })
-              }
-              type="button"
-            >
-              {place}
-            </button>
-          ))}
-        </div>
-
-        {viewerLoading || loading || isPending ? (
-          <div className="loader-grid">
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-          </div>
-        ) : null}
-
-        {viewerError ? <div className="notice error">{viewerError}</div> : null}
-        {message ? <div className="notice">{message}</div> : null}
-
-        {!loading && feed?.posts.length === 0 ? (
-          <div className="empty-state">
-            <h3>No stories match these filters</h3>
-            <p>Try a different place, a softer search term, or open the feed back up.</p>
-          </div>
-        ) : null}
-
-        <div className="stack">
-          {feed?.posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              viewerId={viewer?.id}
-              onVote={handleVote}
-              onBookmark={handleBookmark}
-              onReport={handleReport}
-              onBlock={handleBlock}
-            />
-          ))}
-        </div>
-      </section>
-    </AppShell>
-  );
+    if (!sentinel.current || !feed?.next_cursor || loading || loadingMore || error) return;
+    const observer = new IntersectionObserver(entries => { if (entries[0].isIntersecting) void loadMore(); }, { rootMargin: '300px' });
+    observer.observe(sentinel.current); return () => observer.disconnect();
+  }, [feed?.next_cursor, loading, loadingMore, error, loadMore]);
+  function patch(post: PostRecord) { setFeed(f => f ? { ...f, posts: f.posts.map(p => p.id === post.id ? { ...p, ...post, distance_m: p.distance_m } : p.author.id === post.author.id ? { ...p, author: post.author } : p) } : f); }
+  const login = () => { window.location.href = '/login'; };
+  return <AppShell viewer={viewer} hideHero>
+    <div className="feed-area-row"><MapPin size={14} /><span>{area?.label ?? 'Choose your area'}</span><Link href="/explore">Change</Link></div>
+    <div className="social-feed-tabs" role="group" aria-label="Feed view">{['nearby', 'latest'].map(value => <button key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{value === 'nearby' ? 'Nearby' : 'Latest'}</button>)}</div>
+    <div className="social-radius-row"><span id="feed-radius-hint">{!area ? (lang === 'desi' ? 'Pehle area select karo' : 'Select an area for radius') : mode === 'nearby' ? 'Around your selected point' : 'Latest across Sheheri'}</span><label><span className="sr-only">Feed radius</span><select aria-describedby={!area ? 'feed-radius-hint' : undefined} value={radius} disabled={mode !== 'nearby' || !area} onChange={e => setRadius(Number(e.target.value))}><option value={500}>Within 500 m</option><option value={1000}>Within 1 km</option><option value={3000}>Within 3 km</option></select></label></div>
+    {!area && mode === 'nearby' && <div className="area-prompt"><p>{lang === 'desi' ? 'Apna area choose karo. Tab nearby posts dikhenge.' : 'Choose an area to see nearby conversations.'}</p><div><button className="quiet-button" disabled={locating} onClick={locate}><LocateFixed size={15} />{locating ? 'Locating…' : 'Use my location'}</button><Link className="quiet-button" href="/explore?pick=area">Choose on map</Link></div></div>}
+    {locationError && <p className="form-error" role="alert">{locationError}</p>}
+    <Link href="/post/new" className="social-compose-row"><span className="anonymous-avatar"><UserRound size={17} /></span><span>{t('home.composePrompt')}</span><Plus size={20} /></Link>
+    <label className="social-search"><Search size={17} /><input aria-label="Search posts and places" placeholder="Search posts, places…" maxLength={100} value={search} onChange={e => setSearch(e.target.value)} /></label>
+    {search.trim() && !searchable(search) && <p className="search-hint" role="status">{lang === 'desi' ? 'Kam se kam 3 akshar likho.' : 'Type at least 3 letters to search.'}</p>}
+    {mode === 'nearby' && area && !query && <FlashOffers radius={radius} compact />}
+    {loading && <div aria-label="Loading posts" role="status">{[0, 1, 2].map(i => <div className="social-skeleton" key={i}><span /><span /><span /></div>)}</div>}
+    {error && <div className="social-empty" role="alert"><p>{error}</p><button className="quiet-button" onClick={feed && canResume ? () => void loadMore() : retry}>Try again</button></div>}
+    {feed?.posts.map(post => <PostCard key={post.id} post={post} viewerId={viewer?.id}
+      onVote={async (id, value) => { if (!viewer) return login(); const r = await castVote({ target_type: 'post', target_id: id, value }); patch(r.target as PostRecord); }}
+      onBookmark={async (id, saved) => { if (!viewer) return login(); patch((await toggleBookmark(id, saved)).post); }}
+      onDelete={async id => { await deletePost(id); setFeed(f => f ? { ...f, posts: f.posts.filter(p => p.id !== id) } : f); }}
+      onReport={async (type, id) => { if (!viewer) return login(); const description = window.prompt('What should the moderators know? (At least 8 characters)')?.trim(); if (!description) return; if (description.length < 8) throw new Error('Please add a little more detail (at least 8 characters).'); await reportContent({ target_type: type, target_id: id, description }); window.alert('Report sent for review.'); }}
+      onBlock={async id => { if (!viewer) return login(); if (window.confirm('Block this author? Their posts will be hidden from your feed.')) { await toggleBlock(id); retry(); } }}
+    />)}
+    {!loading && !error && feed?.posts.length === 0 && <div className="social-empty"><MapPin size={26} /><h2>{lang === 'desi' ? 'Abhi yahan koi post nahi hai.' : 'No posts here yet.'}</h2><p>Try a wider radius or start a conversation.</p><Link href="/post/new" className="primary-btn">Create a post</Link></div>}
+    <div ref={sentinel} className="feed-end" role="status">{loadingMore ? 'Loading more…' : feed && !feed.next_cursor && feed.posts.length > 0 ? 'You’re caught up.' : ''}</div>
+    {feed?.next_cursor && !loadingMore && <button className="feed-load-more quiet-button" onClick={() => void loadMore()}>Load more</button>}
+  </AppShell>;
 }

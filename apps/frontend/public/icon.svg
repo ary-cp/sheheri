@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sheheri">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b6bff" />
+      <stop offset="1" stop-color="#4a2fde" />
+    </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#e7e2ff" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <!-- city silhouette -->
+  <g fill="#0c0c1a" opacity="0.45">
+    <rect x="72" y="300" width="42" height="120" rx="4" />
+    <rect x="124" y="270" width="36" height="150" rx="4" />
+    <rect x="170" y="240" width="48" height="180" rx="6" />
+    <rect x="228" y="290" width="38" height="130" rx="4" />
+    <rect x="276" y="250" width="52" height="170" rx="6" />
+    <rect x="338" y="280" width="34" height="140" rx="4" />
+    <rect x="382" y="260" width="58" height="160" rx="6" />
+  </g>
+  <!-- map pin -->
+  <path
+    d="M256 104c-52 0-94 42-94 94 0 70 94 156 94 156s94-86 94-156c0-52-42-94-94-94zm0 132a38 38 0 1 1 0-76 38 38 0 0 1 0 76z"
+    fill="url(#pin)"
+    stroke="#0c0c1a"
+    stroke-width="8"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="198" r="18" fill="#4a2fde" />
+</svg>

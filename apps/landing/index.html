@@ -1,356 +1,494 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gloq | City x Streets</title>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;700&family=Inter:wght@400;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --accent: #FF7B00;
-            --bg: #000;
-            --card-bg: rgba(10,10,10,0.6);
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sheheri — No names. Just vibes.</title>
+<meta name="description" content="Sheheri is the anonymous nervous system of your streets. No phone numbers, no tracking — GPS-verified signals from the people standing right there. Join the waitlist.">
+<meta name="theme-color" content="#141416">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sheheri">
+<meta property="og:title" content="Sheheri — No names. Just vibes.">
+<meta property="og:description" content="Anonymous. Hyperlocal. Ephemeral. Join the waitlist.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141416'/%3E%3Crect x='14' y='14' width='36' height='36' fill='%23FFB300'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&family=Space+Mono:wght@400;700&family=Teko:wght@600;700&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+<!--
+  SHEHERI — landing page (neo-brutalist / poster edition)
+  Single file. Drop it on Vercel / Netlify / GitHub Pages as index.html.
+  Copy lives in the CONTENT object at the top of the <script>; the form endpoint is the <form action>.
+-->
+<style>
+/* ─────────────────────────── TOKENS ─────────────────────────── */
+:root{
+  --graphite:#141416;          /* wall */
+  --graphite-2:#1c1c1f;        /* block */
+  --ink:#0b0b0c;               /* black print */
+  --paper:#f2ede4;             /* off-white */
+  --paper-dim:#b9b3a8;
+  --amber:#FFB300;             /* streetlight */
+  --display:'Anton','Teko','Noto Sans Devanagari',Impact,'Arial Narrow',sans-serif;
+  --body:'Archivo','Noto Sans Devanagari',system-ui,sans-serif;
+  --mono:'Space Mono','Noto Sans Devanagari',ui-monospace,Menlo,monospace;
+  --bw:3px;                    /* border weight */
+  --gutter:clamp(16px,4vw,56px);
+  --snap:.15s cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--graphite)}
+body{background:var(--graphite);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+::selection{background:var(--amber);color:var(--ink)}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:var(--mono)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:var(--bw) solid var(--amber);outline-offset:3px}
+mark{background:linear-gradient(var(--amber),var(--amber)) 0 58%/100% 84% no-repeat;color:var(--ink);padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.sq{display:inline-block;width:.5em;height:.5em;background:var(--amber);vertical-align:baseline}
 
-        body.desi-mode {
-            --accent: #FF3300;
-            --card-bg: rgba(20,5,5,0.7);
-        }
+/* ─────────────────────────── TEXTURE ─────────────────────────── */
+.wall{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");background-size:600px 600px}
+.grain{position:fixed;top:-100%;left:-100%;width:300%;height:300%;z-index:90;pointer-events:none;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");background-size:240px 240px;animation:grain 1.6s steps(8) infinite;will-change:transform}
+@keyframes grain{
+  0%{transform:translate(0,0)}12.5%{transform:translate(-4%,3%)}25%{transform:translate(3%,-5%)}37.5%{transform:translate(-6%,2%)}
+  50%{transform:translate(4%,6%)}62.5%{transform:translate(-2%,-4%)}75%{transform:translate(6%,1%)}87.5%{transform:translate(-3%,5%)}100%{transform:translate(0,0)}
+}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
-        body {
-            background: var(--bg);
-            color: #fff;
-            font-family: 'Inter', sans-serif;
-            height: 18000px;
-            overflow-x: hidden;
-        }
+/* ─────────────────────────── BAR ─────────────────────────── */
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px;padding:0 var(--gutter);background:var(--graphite);border-bottom:var(--bw) solid var(--paper)}
+.brand{display:inline-flex;align-items:center;gap:.35em;font-family:var(--display);font-size:26px;letter-spacing:.02em;text-decoration:none;line-height:1}
+.brand .sq{width:.42em;height:.42em}
+.bar-right{display:flex;align-items:center;gap:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:9px 12px;border:var(--bw) solid var(--paper)}
+.chip .sq{width:8px;height:8px}
 
-        /* ── CURSOR ── */
-        #cursor {
-            position: fixed; width: 12px; height: 12px; background: #fff; border-radius: 50%;
-            pointer-events: none; z-index: 10000; mix-blend-mode: difference;
-            transform: translate(-50%, -50%);
-            left: -100px; top: -100px;
-        }
+/* language switch — two hard blocks */
+.lang{display:inline-flex;border:var(--bw) solid var(--paper);box-shadow:4px 4px 0 var(--amber);background:var(--graphite)}
+.lang-btn{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;line-height:1;padding:11px 14px;color:var(--paper);transition:background var(--snap),color var(--snap)}
+.lang-btn + .lang-btn{border-left:var(--bw) solid var(--paper)}
+.lang-btn:hover{background:var(--graphite-2)}
+.lang-btn.active{background:var(--amber);color:var(--ink)}
 
-        /* ── LANG TOGGLE ── */
-        .lang-switch {
-            position: fixed; top: 40px; right: 40px; z-index: 1000;
-            background: rgba(255,255,255,0.05); backdrop-filter: blur(20px);
-            padding: 6px; border-radius: 50px; display: flex; gap: 5px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        .lang-btn {
-            padding: 12px 24px; border-radius: 50px; font-weight: 900; font-size: 0.8rem;
-            cursor: pointer; transition: 0.4s cubic-bezier(0.19, 1, 0.22, 1);
-            letter-spacing: 1px;
-        }
-        .lang-btn.active { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent); }
+/* ─────────────────────────── BUTTONS ─────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;font-family:var(--display);font-size:22px;letter-spacing:.03em;line-height:1;text-transform:uppercase;text-decoration:none;padding:18px 26px;border:var(--bw) solid var(--paper);background:var(--graphite);color:var(--paper);box-shadow:6px 6px 0 var(--paper);transition:transform var(--snap),box-shadow var(--snap),background var(--snap),color var(--snap);white-space:nowrap}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:9px 9px 0 var(--paper)}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--paper)}
+.btn-amber{background:var(--amber);color:var(--ink);border-color:var(--paper)}
+.btn-amber:hover{background:#ffc02e}
+.btn-ink{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:6px 6px 0 var(--paper)}
+.btn-ink:hover{box-shadow:9px 9px 0 var(--paper)}
+.btn-ink:active{box-shadow:2px 2px 0 var(--paper)}
+.btn-sm{font-size:16px;padding:12px 16px;box-shadow:4px 4px 0 var(--paper)}
+.btn-sm:hover{box-shadow:6px 6px 0 var(--paper)}
+.btn .arrow{font-family:var(--mono);font-weight:700;font-size:.8em}
+.btn[disabled]{pointer-events:none;opacity:.7}
 
-        /* ── THEME OVERLAYS ── */
-        .desi-overlay {
-            position: fixed; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
-            background: url('https://www.transparenttextures.com/patterns/pavement.png');
-            filter: sepia(1) saturate(5) hue-rotate(-20deg);
-            transition: 0.8s;
-        }
-        body.desi-mode .desi-overlay { opacity: 0.2; }
+/* ─────────────────────────── HERO ─────────────────────────── */
+main{position:relative;z-index:1}
+.hero{position:relative;min-height:calc(100vh - 68px);min-height:calc(100svh - 68px);display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,4vh,60px) var(--gutter) 80px;border-bottom:var(--bw) solid var(--paper)}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:clamp(14px,2.5vh,28px)}
+.tag{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:7px 10px;border:2px solid var(--paper);color:var(--paper)}
+.tag:nth-child(2){transform:rotate(-1.5deg)}
+.tag:nth-child(3){transform:rotate(1deg)}
+.wordmark{font-family:var(--display);font-weight:400;font-size:clamp(80px,min(24.5vw,40vh),370px);line-height:.82;letter-spacing:-.005em;text-transform:uppercase;margin:0 0 .06em -.02em;text-shadow:.035em .035em 0 var(--amber);white-space:nowrap}
+.wordmark .sq{width:.2em;height:.2em;margin-left:.07em;box-shadow:.035em .035em 0 var(--paper)}
+.hero-tag{font-family:var(--display);font-weight:400;font-size:clamp(28px,min(5.8vw,9.5vh),92px);line-height:1;text-transform:uppercase;max-width:15.5em;margin-top:clamp(10px,2vh,22px)}
+.hero-p{display:inline-block;margin-top:clamp(18px,3vh,30px);font-family:var(--display);font-size:clamp(18px,2.2vw,28px);line-height:1;letter-spacing:.06em;text-transform:uppercase;background:var(--amber);color:var(--ink);padding:.35em .6em .3em;transform:rotate(-1.2deg);border:var(--bw) solid var(--ink);box-shadow:5px 5px 0 var(--paper)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:22px;margin-top:clamp(26px,4vh,44px)}
+.hero-foot{position:absolute;left:var(--gutter);right:var(--gutter);bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-dim)}
+.sticker{position:absolute;top:clamp(20px,4vh,44px);right:var(--gutter);font-family:var(--display);font-size:clamp(16px,1.6vw,22px);letter-spacing:.06em;text-transform:uppercase;line-height:1;background:var(--amber);color:var(--ink);border:var(--bw) solid var(--ink);padding:.7em .9em .6em;transform:rotate(6deg);box-shadow:5px 5px 0 var(--paper);text-decoration:none}
+.sticker:hover{transform:rotate(3deg) scale(1.03)}
 
-        .glitch-flash {
-            position: fixed; inset: 0; z-index: 2000; background: #fff;
-            opacity: 0; pointer-events: none;
-        }
+/* load-in: a few hard steps, no easing theatre */
+.up{animation:up .45s steps(4) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
-        /* ── CANVAS & FX ── */
-        .viewport { position: fixed; inset: 0; perspective: 1200px; z-index: -1; }
-        #city-canvas { position: absolute; width: 100%; height: 100%; transform-style: preserve-3d; }
-        .grain { position: fixed; inset: 0; background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_stop_motion_film_grain.png'); opacity: 0.04; z-index: 1000; pointer-events: none; }
+/* ─────────────────────────── TAPE ─────────────────────────── */
+.tape-wrap{overflow:hidden;padding:34px 0 30px;margin-top:-3px}
+.tape{background:var(--amber);color:var(--ink);border-top:var(--bw) solid var(--paper);border-bottom:var(--bw) solid var(--paper);overflow:hidden;transform:rotate(-1.5deg) scale(1.04)}
+.tape-track{display:flex;width:max-content;padding:12px 0;animation:tape 48s linear infinite;will-change:transform}
+.tape-track span{font-family:var(--display);font-size:28px;line-height:1;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;padding:0 22px}
+.tape-track i{font-style:normal;font-family:var(--mono);font-weight:700;font-size:18px;line-height:28px}
+@keyframes tape{to{transform:translateX(-50%)}}
 
-        /* ── CARDS ── */
-        .reveal-item {
-            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
-            width: 100%; max-width: 650px; opacity: 0; pointer-events: none;
-            transition: all 1s cubic-bezier(0.19, 1, 0.22, 1);
-            z-index: 100; perspective: 1200px;
-        }
-        .reveal-item.active { opacity: 1; pointer-events: all; transform: translate(-50%, -50%) scale(1); }
+/* ─────────────────────────── SECTIONS ─────────────────────────── */
+.section{position:relative;padding:clamp(60px,9vh,110px) var(--gutter)}
+.label{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:18px}
+.h2{font-family:var(--display);font-weight:400;font-size:clamp(52px,10vw,150px);line-height:.88;text-transform:uppercase;letter-spacing:-.005em}
+.section-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px 48px;margin-bottom:clamp(36px,6vh,64px)}
+.lead{max-width:34ch;font-size:17px;color:var(--paper-dim);border-left:var(--bw) solid var(--amber);padding-left:16px}
 
-        .urban-card {
-            background: var(--card-bg); backdrop-filter: blur(40px);
-            border: 1px solid rgba(255,255,255,0.08);
-            padding: 60px; border-radius: 60px; text-align: center;
-            transform-style: preserve-3d; transition: transform 0.2s ease-out, border 0.5s;
-            box-shadow: 0 40px 100px rgba(0,0,0,0.6);
-        }
-        body.desi-mode .urban-card { border: 2px solid var(--accent); border-radius: 20px; }
+/* ─────────────────────────── STICKER GRID ─────────────────────────── */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 30px}
+.card{position:relative;display:flex;flex-direction:column;gap:14px;min-height:300px;padding:26px 26px 30px;background:var(--graphite-2);border:var(--bw) solid var(--paper);box-shadow:9px 9px 0 var(--amber);transform:rotate(var(--r,0deg));transition:transform var(--snap),box-shadow var(--snap)}
+.card:hover{transform:rotate(0deg) translate(-3px,-3px);box-shadow:14px 14px 0 var(--amber)}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start}
+.num{font-family:var(--display);font-size:64px;line-height:.8;color:var(--amber)}
+.tagline{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:2px solid currentColor;padding:5px 8px;opacity:.85}
+.card h3{font-family:var(--display);font-weight:400;font-size:clamp(30px,2.6vw,40px);line-height:.95;text-transform:uppercase;margin-top:auto}
+.card p{color:var(--paper-dim);font-size:16px;line-height:1.5}
+.card.inv{background:var(--amber);color:var(--ink);border-color:var(--ink);box-shadow:9px 9px 0 var(--paper)}
+.card.inv:hover{box-shadow:14px 14px 0 var(--paper)}
+.card.inv .num{color:var(--ink)}
+.card.inv p{color:#3a2c00}
+.card.cta{background:var(--paper);color:var(--ink);border-color:var(--ink);box-shadow:9px 9px 0 var(--amber);text-decoration:none;justify-content:space-between;min-height:300px}
+.card.cta .big-arrow{font-family:var(--display);font-size:120px;line-height:.8;color:var(--ink)}
+.card.cta h3{font-size:clamp(34px,3vw,46px)}
+.card.cta .tagline{color:var(--ink)}
+.card.cta:hover{box-shadow:14px 14px 0 var(--amber)}
 
-        .urban-card h2 { font-family: 'Space Grotesk'; font-size: 3.5rem; margin-bottom: 20px; font-weight: 700; transform: translateZ(60px); }
-        body.desi-mode .urban-card h2 { font-size: 4.5rem; letter-spacing: -3px; }
-        .urban-card p { color: #aaa; font-size: 1.1rem; line-height: 1.6; transform: translateZ(40px); }
+/* ─────────────────────────── JOIN ─────────────────────────── */
+.join{padding-top:10px}
+.join-block{position:relative;background:var(--amber);color:var(--ink);border:var(--bw) solid var(--ink);box-shadow:12px 12px 0 var(--paper);padding:clamp(34px,6vw,72px) clamp(22px,5vw,72px);display:grid;grid-template-columns:1.1fr .9fr;gap:40px 56px;align-items:center}
+.join .label{color:var(--ink)}
+.join .h2{font-size:clamp(56px,8.6vw,132px)}
+.join-sub{margin-top:18px;font-size:18px;max-width:34ch;color:#3a2c00}
+.join-form{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;align-items:center;gap:12px;height:64px;padding:0 18px;background:var(--paper);border:var(--bw) solid var(--ink);transition:box-shadow var(--snap),transform var(--snap)}
+.field:focus-within{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.field .prompt{font-family:var(--mono);font-weight:700;font-size:16px;color:var(--ink)}
+.field input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;font-family:var(--mono);font-size:16px;color:var(--ink);caret-color:var(--ink)}
+.field input::placeholder{color:#7a746a}
+.field input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 1000px var(--paper) inset}
+.gotcha{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.join-note{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#3a2c00;margin-top:4px}
+.stamp{display:none;font-family:var(--display);font-size:clamp(28px,3vw,44px);line-height:1;text-transform:uppercase;letter-spacing:.02em;border:var(--bw) solid var(--ink);padding:.5em .7em .4em;transform:rotate(-3deg);width:max-content;max-width:100%;text-align:center}
+.join-block.done .join-form{display:none}
+.stamp.active{display:block;animation:stamp .35s steps(3) both}
+@keyframes stamp{from{opacity:0;transform:rotate(-3deg) scale(1.3)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
 
-        .hud { position: fixed; bottom: 40px; right: 40px; font-family: 'Space Grotesk'; font-size: 0.8rem; color: var(--accent); letter-spacing: 3px; }
+/* ─────────────────────────── FOOTER ─────────────────────────── */
+.foot{padding:0 var(--gutter) clamp(40px,6vh,64px)}
+.foot-grid{display:grid;grid-template-columns:1fr 1.6fr 1fr;border:var(--bw) solid var(--paper)}
+.foot-cell{padding:22px 24px;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-dim);display:flex;align-items:center;gap:10px}
+.foot-cell + .foot-cell{border-left:var(--bw) solid var(--paper)}
+.foot-mark{font-family:var(--display);font-size:30px;letter-spacing:.02em;color:var(--paper);gap:.3em}
+.foot-mark .sq{width:.42em;height:.42em}
 
-        .cta-button {
-            padding: 20px 40px;
-            border-radius: 20px;
-            background: #000;
-            color: #fff;
-            font-weight: 800;
-            font-size: 1rem;
-            cursor: pointer;
-            border: 2px solid #000;
-            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
-            position: relative;
-            overflow: hidden;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-        }
-        .cta-button:hover {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #000;
-            transform: translateY(-5px);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-        }
-        .cta-button:active {
-            transform: translateY(0) scale(0.95);
-        }
+/* ─────────────────────────── CONTENT SWAP ─────────────────────────── */
+.swap{animation:swap .28s steps(3) both}
+@keyframes swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-        .success-msg {
-            display: none;
-            text-align: center;
-            font-weight: 700;
-            color: var(--accent);
-            font-size: 1.2rem;
-            margin-top: 20px;
-            text-transform: uppercase;
-            letter-spacing: 4px;
-            font-family: 'DM Serif Display', serif;
-        }
-        .success-msg.active {
-            display: block;
-            animation: glitch-in 0.5s ease-out forwards;
-        }
-        @keyframes glitch-in {
-            0% { opacity: 0; transform: skewX(20deg); }
-            50% { opacity: 1; transform: skewX(-10deg); }
-            100% { opacity: 1; transform: skewX(0); }
-        }
-
-
-    </style>
+/* ─────────────────────────── RESPONSIVE ─────────────────────────── */
+@media (max-width:1100px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:820px){
+  .section-head{grid-template-columns:1fr}
+  .join-block{grid-template-columns:1fr;gap:34px}
+}
+@media (max-width:720px){
+  body{font-size:16px}
+  .bar{height:62px}
+  .chip,.bar .btn-sm{display:none}
+  .brand{font-size:23px}
+  .lang-btn{padding:10px 12px;font-size:12px}
+  .hero{min-height:0;padding:34px var(--gutter) 40px;justify-content:flex-start}
+  .hero-foot{position:static;margin-top:44px}
+  .sticker{position:static;display:inline-block;transform:rotate(-2deg);margin:0 0 22px;font-size:15px;align-self:flex-start}
+  .wordmark{font-size:clamp(72px,25.5vw,140px);margin-bottom:.1em}
+  .hero-tag{font-size:clamp(28px,8.6vw,48px)}
+  .hero-cta{gap:20px}
+  .hero-cta .btn{width:100%;max-width:360px}
+  .hero-foot{flex-direction:column;align-items:flex-start;gap:6px}
+  .tape-track span{font-size:22px}
+  .grid{grid-template-columns:1fr;gap:30px}
+  .card{min-height:0;transform:rotate(var(--r,0deg));box-shadow:7px 7px 0 var(--amber)}
+  .card.inv{box-shadow:7px 7px 0 var(--paper)}
+  .card.cta .big-arrow{font-size:80px}
+  .join-block{padding:32px 20px;box-shadow:8px 8px 0 var(--paper)}
+  .foot-grid{grid-template-columns:1fr}
+  .foot-cell + .foot-cell{border-left:0;border-top:var(--bw) solid var(--paper)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .grain{animation:none}
+  .tape-track{animation:none}
+}
+</style>
 </head>
 <body>
 
-    <div id="cursor"></div>
-    <div class="glitch-flash" id="flash"></div>
-    <div class="grain"></div>
-    <div class="desi-overlay"></div>
+<div class="wall" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
 
-    <div class="lang-switch">
-        <div class="lang-btn active" id="en-btn">ENGLISH</div>
-        <div class="lang-btn" id="hi-btn">देसी</div>
+<!-- ─── BAR ─── -->
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Sheheri — back to top">SHEHERI<span class="sq" aria-hidden="true"></span></a>
+  <div class="bar-right">
+    <span class="chip"><i class="sq" aria-hidden="true"></i><span data-i18n="chip">PRE-LAUNCH</span></span>
+    <div class="lang" role="group" aria-label="Language">
+      <button class="lang-btn active" id="en-btn" type="button" data-l="en" aria-pressed="true">EN</button>
+      <button class="lang-btn" id="hi-btn" type="button" data-l="hi" aria-pressed="false">देसी</button>
+    </div>
+    <a class="btn btn-amber btn-sm" href="#waitlist"><span data-i18n="nav_cta">JOIN WAITLIST</span></a>
+  </div>
+</header>
+
+<main>
+  <!-- ─── HERO ─── -->
+  <section class="hero" id="top">
+    <a class="sticker up" href="#waitlist" style="--i:5" data-i18n="sticker">WAITLIST OPEN</a>
+    <div class="tags up" style="--i:0" id="tags">
+      <span class="tag">ANONYMOUS</span><span class="tag">HYPERLOCAL</span><span class="tag">EPHEMERAL</span>
+    </div>
+    <h1 class="wordmark up" id="hero-h1" style="--i:1">SHEHERI<span class="sq" aria-hidden="true"></span></h1>
+    <p class="hero-tag up" id="hero-tag" style="--i:2">The Anonymous Nervous System of Your <mark>Streets.</mark></p>
+    <div><p class="hero-p up" id="hero-p" data-i18n="hero_p" style="--i:3">NO NAMES. JUST VIBES.</p></div>
+    <div class="hero-cta up" style="--i:4">
+      <a class="btn btn-amber" href="#waitlist"><span data-i18n="hero_cta">JOIN THE WAITLIST</span><span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn" href="#rules"><span data-i18n="hero_cta2">SEE THE RULES</span><span class="arrow" aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-foot">
+      <span>A Gloq Labs Production</span>
+      <span data-i18n="scroll_cue">Scroll ↓</span>
+    </div>
+  </section>
+
+  <!-- ─── TAPE ─── -->
+  <div class="tape-wrap" aria-hidden="true"><div class="tape"><div class="tape-track" id="ticker"></div></div></div>
+
+  <!-- ─── RULES ─── -->
+  <section class="section" id="rules">
+    <div class="section-head">
+      <div>
+        <p class="label" data-i18n="rules_label">/// The rules</p>
+        <h2 class="h2" id="rules-h" data-i18n="rules_h">Rules of the grid.</h2>
+      </div>
+      <p class="lead" data-i18n="rules_lead">No profiles. No followers. Just your block, live — from the people standing on it.</p>
     </div>
 
-    <div class="viewport">
-        <canvas id="city-canvas"></canvas>
+    <div class="grid">
+      <article class="card" style="--r:-1deg">
+        <div class="card-head"><span class="num">01</span><span class="tagline">Ghost</span></div>
+        <h3 id="f1-h" data-i18n="f1_h">Ghost Mode: ON.</h3>
+        <p id="f1-p" data-i18n="f1_p">No phone numbers, no tracking. Total anonymity for your unfiltered thoughts.</p>
+      </article>
+
+      <article class="card" style="--r:.8deg">
+        <div class="card-head"><span class="num">02</span><span class="tagline">Control</span></div>
+        <h3 id="f2-h" data-i18n="f2_h">Absolute Footprint Control.</h3>
+        <p id="f2-p" data-i18n="f2_p">Keep your posts forever, or let the community downvotes decide their fate. You control the narrative.</p>
+      </article>
+
+      <article class="card inv" style="--r:-.6deg">
+        <div class="card-head"><span class="num">03</span><span class="tagline">Aura</span></div>
+        <h3 id="f3-h" data-i18n="f3_h">Street Cred (Aura).</h3>
+        <p id="f3-p" data-i18n="f3_p">Earn respect. Your reputation is built by the streets, not by followers.</p>
+      </article>
+
+      <article class="card" style="--r:1deg">
+        <div class="card-head"><span class="num">04</span><span class="tagline">Verified</span></div>
+        <h3 id="f4-h" data-i18n="f4_h">GPS Verified Tea.</h3>
+        <p id="f4-p" data-i18n="f4_p">No fake news. You can only drop signals where you actually stand.</p>
+      </article>
+
+      <article class="card" style="--r:-.8deg">
+        <div class="card-head"><span class="num">05</span><span class="tagline">Shadow</span></div>
+        <h3 id="f5-h" data-i18n="f5_h">Shadow DMs.</h3>
+        <p id="f5-p" data-i18n="f5_p">End-to-end encrypted private chats. Safe, secure, and untraceable.</p>
+      </article>
+
+      <a class="card cta" href="#waitlist" style="--r:.7deg">
+        <div class="card-head"><span class="big-arrow" aria-hidden="true">↘</span><span class="tagline" data-i18n="chip">Pre-launch</span></div>
+        <h3 data-i18n="card_cta">Join the grid.</h3>
+      </a>
     </div>
+  </section>
 
-    <div class="main-content" id="main-content">
-        
-        <div class="reveal-item active" id="item-0">
-            <h1 id="hero-h1" style="font-family: 'Space Grotesk'; font-size: 10vw; font-weight: 900; text-align: center; line-height: 0.9;">Sheheri.</h1>
-            <p style="text-align: center; color: var(--accent); font-size: 0.8rem; font-weight: 900; margin-top: -10px; letter-spacing: 5px;">A GLOQ LABS PRODUCTION</p>
-            <p id="hero-tag" style="text-align: center; color: #fff; font-size: 1.4rem; font-weight: 300; margin-top: 20px; letter-spacing: 5px; opacity: 0.8; text-transform: uppercase;">The Anonymous Nervous System of Your Streets.</p>
-            <p id="hero-p" style="text-align: center; color: var(--accent); letter-spacing: 15px; font-weight: 700; margin-top: 30px;">ANONYMOUS HYPERLOCAL SOCIAL MEDIA</p>
-        </div>
-
-        <div class="reveal-item" id="item-1"><div class="urban-card"><h2 id="f1-h">Anonymous.</h2><p id="f1-p">No phone numbers. No tracking. Share the rawest updates from your neighborhood without a trace.</p></div></div>
-        <div class="reveal-item" id="item-2"><div class="urban-card"><h2 id="f2-h">Ephemeral.</h2><p id="f2-p">Moments that fade. Stories that vanish with the night, keeping it real.</p></div></div>
-        <div class="reveal-item" id="item-3"><div class="urban-card"><h2 id="f3-h">Local Legend.</h2><p id="f3-p">Earn Aura for your contributions. Level up and lead the conversation in your block.</p></div></div>
-        <div class="reveal-item" id="item-4"><div class="urban-card"><h2 id="f4-h">Verified.</h2><p id="f4-p">GPS-backed proof. Real signals from people standing right there on the ground.</p></div></div>
-        <div class="reveal-item" id="item-5"><div class="urban-card"><h2 id="f5-h">Shadow DMs.</h2><p id="f5-p">End-to-end encrypted signals. Private city-wide conversations that stay off the grid.</p></div></div>
-        
-        <div class="reveal-item" id="item-6">
-            <div class="urban-card" style="background: var(--surface); border: 1px solid rgba(212,133,74,0.25);">
-                <h2 id="f6-h" style="color: var(--text);">Enter the grid.</h2>
-                <form id="waitlist-form" action="https://formspree.io/f/mvzddgbw" method="POST" style="display: flex; flex-direction: column; gap: 15px; margin-top: 30px;">
-                    <input type="email" name="email" placeholder="Your email" required style="padding: 18px; border-radius: 10px; border: 1px solid rgba(255,220,180,0.12); background: rgba(255,220,180,0.04); color: #F2EDE6; text-align: center; font-family: 'Inter', sans-serif; font-size: 1rem; outline: none;">
-                    <button id="cta-btn" type="submit" class="cta-button">JOIN WAITLIST</button>
-                </form>
-                <div id="success-msg" class="success-msg">WELCOME TO THE GRID.</div>
-
-            </div>
-        </div>
-
+  <!-- ─── JOIN ─── -->
+  <section class="section join" id="waitlist">
+    <div class="join-block" id="join-block">
+      <div class="join-head">
+        <p class="label" data-i18n="wl_label">/// Waitlist</p>
+        <h2 class="h2" id="f6-h" data-i18n="f6_h">Join the Grid.</h2>
+        <p class="join-sub" data-i18n="wl_sub">Drop your email. You'll get the signal the moment the grid opens.</p>
+      </div>
+      <div>
+        <form id="waitlist-form" class="join-form" action="https://formspree.io/f/mvzddgbw" method="POST">
+          <input type="hidden" name="_subject" value="New Sheheri waitlist signup">
+          <input type="text" name="_gotcha" class="gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label for="email" class="sr-only">Email</label>
+          <div class="field">
+            <span class="prompt" aria-hidden="true">&gt;</span>
+            <input id="email" type="email" name="email" placeholder="your@email.com" required autocomplete="email" inputmode="email" spellcheck="false">
+          </div>
+          <button id="cta-btn" type="submit" class="btn btn-ink"><span id="cta-text" data-i18n="cta">JOIN WAITLIST</span><span class="arrow" aria-hidden="true">→</span></button>
+          <p class="join-note" data-i18n="wl_note">NO SPAM. NO TRACKING. JUST THE DROP.</p>
+        </form>
+        <div id="success-msg" class="stamp" role="status" aria-live="polite">WELCOME TO THE GRID.</div>
+      </div>
     </div>
+  </section>
+</main>
 
-    <div class="hud" id="hud">SECTOR: MG_ROAD</div>
+<!-- ─── FOOTER ─── -->
+<footer class="foot">
+  <div class="foot-grid">
+    <div class="foot-cell foot-mark">SHEHERI<span class="sq" aria-hidden="true"></span></div>
+    <div class="foot-cell" data-i18n="foot_line">A Gloq Labs production. Built for the streets of India.</div>
+    <div class="foot-cell"><span data-i18n="foot_status">Grid status: pre-launch</span>&nbsp;· © 2026</div>
+  </div>
+</footer>
 
-    <script>
-        const canvas = document.getElementById('city-canvas');
-        const ctx = canvas.getContext('2d');
-        const items = document.querySelectorAll('.reveal-item');
-        const cards = document.querySelectorAll('.urban-card');
-        const enBtn = document.getElementById('en-btn');
-        const hiBtn = document.getElementById('hi-btn');
-        const flash = document.getElementById('flash');
-        const cursor = document.getElementById('cursor');
+<script>
+(() => {
+'use strict';
 
-        let isDesi = false;
-        let buildings = [];
-        let scrollY = 0, lastScrollY = 0, speed = 0, zoom = 1, targetZoom = 1;
+/* ─────────────────────────── CONTENT ─────────────────────────── */
+const CONTENT = {
+  en: {
+    tags: ["ANONYMOUS", "HYPERLOCAL", "EPHEMERAL"],
+    sticker: "WAITLIST OPEN",
+    hero_tag: "The Anonymous Nervous System of Your Streets.",
+    hero_p: "NO NAMES. JUST VIBES.",
+    chip: "PRE-LAUNCH",
+    nav_cta: "JOIN WAITLIST",
+    hero_cta: "JOIN THE WAITLIST",
+    hero_cta2: "SEE THE RULES",
+    scroll_cue: "Scroll ↓",
+    ticker: ["NO PHONE NUMBERS", "NO TRACKING", "GPS-VERIFIED", "END-TO-END ENCRYPTED", "EPHEMERAL BY DESIGN", "STREET CRED ONLY", "NO NAMES. JUST VIBES."],
+    rules_label: "/// The rules",
+    rules_h: "Rules of the grid.",
+    rules_lead: "No profiles. No followers. Just your block, live — from the people standing on it.",
+    f1_h: "Ghost Mode: ON.", f1_p: "No phone numbers, no tracking. Total anonymity for your unfiltered thoughts.",
+    f2_h: "Absolute Footprint Control.", f2_p: "Keep your posts forever, or let the community downvotes decide their fate. You control the narrative.",
+    f3_h: "Street Cred (Aura).", f3_p: "Earn respect. Your reputation is built by the streets, not by followers.",
+    f4_h: "GPS Verified Tea.", f4_p: "No fake news. You can only drop signals where you actually stand.",
+    f5_h: "Shadow DMs.", f5_p: "End-to-end encrypted private chats. Safe, secure, and untraceable.",
+    card_cta: "Join the grid.",
+    wl_label: "/// Waitlist",
+    f6_h: "Join the Grid.",
+    wl_sub: "Drop your email. You'll get the signal the moment the grid opens.",
+    cta: "JOIN WAITLIST",
+    wl_note: "NO SPAM. NO TRACKING. JUST THE DROP.",
+    email_ph: "your@email.com",
+    success: "WELCOME TO THE GRID.",
+    loading: "INITIALIZING...",
+    retry: "TRY AGAIN",
+    foot_line: "A Gloq Labs production. Built for the streets of India.",
+    foot_status: "Grid status: pre-launch"
+  },
+  hi: {
+    tags: ["GUMNAAM", "HYPERLOCAL", "RAAT ME GAYAB"],
+    sticker: "WAITLIST KHULI HAI",
+    hero_tag: "Apne gully ka scene.",
+    hero_p: "NO NAAM, SIRF भौकाल",
+    chip: "PRE-LAUNCH",
+    nav_cta: "WAITLIST",
+    hero_cta: "WAITLIST MEIN GHUS",
+    hero_cta2: "RULES DEKH",
+    scroll_cue: "Scroll kar ↓",
+    ticker: ["KOI NUMBER NAHI", "KOI TRACKING NAHI", "GPS-VERIFIED", "END-TO-END ENCRYPTED", "TERA POST, TERA RULE", "SIRF STREET CRED", "NO NAAM, SIRF भौकाल"],
+    rules_label: "/// Rules",
+    rules_h: "Grid ke rules.",
+    rules_lead: "Na profile, na followers. Bas tera mohalla, live — jo wahan khade hain unse seedha.",
+    f1_h: "एकदम GHOST.", f1_p: "Koi number nahi, koi tracking nahi. Bas teri aur mohalle ki unfiltered awaaz.",
+    f2_h: "TERA POST, TERA RULE.", f2_p: "Post hamesha ke liye rakhna hai, ya mohalle ke downvotes pe chhodna hai? Awaaz teri, control tera.",
+    f3_h: "STREET Cred.", f3_p: "Apna 'Aura' badha. Followers se nahi, street respect se legend ban.",
+    f4_h: "GROUND Report.", f4_p: "GPS-verified intel. Hawa me phekna allowed nahi, seedha spot se update.",
+    f5_h: "SHADOW DMs.", f5_p: "End-to-end encrypted chats. Jo baatein private hain, wo private hi rahengi.",
+    card_cta: "Aaja grid me.",
+    wl_label: "/// Waitlist",
+    f6_h: "AAJA Grid Me.",
+    wl_sub: "Email daal. Grid khulte hi pehla signal tujhe milega.",
+    cta: "WAITLIST MEIN GHUS",
+    wl_note: "NO SPAM. NO TRACKING. SIRF DROP.",
+    email_ph: "tera@email.com",
+    success: "WELCOME TO THE UNDERGROUND, BHAU.",
+    loading: "GHUS RAHE HAIN...",
+    retry: "WAPAS TRY KARO",
+    foot_line: "Ek Gloq Labs production. India ki galiyon ke liye.",
+    foot_status: "Grid status: pre-launch"
+  }
+};
 
-        const STREETS_EN = ["MG_ROAD", "CYBER_CITY", "PARK_AVENUE", "OLD_TOWN", "INDRA_HUB", "MALL_GALI"];
-        const STREETS_HI = ["एमजी_रोड", "साइबर_सिटी", "पार्क_एवेन्यू", "पुरानी_दिल्ली", "इंद्रा_हब", "मॉल_गली"];
+/* ─────────────────────────── HELPERS ─────────────────────────── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        const CONTENT = {
-            en: {
-                hero: "Sheheri.", 
-                hero_tag: "The Anonymous Nervous System of Your Streets.", 
-                hero_p: "ANONYMOUS HYPERLOCAL SOCIAL MEDIA",
-                f1_h: "Ghost Mode.", f1_p: "Stay off the radar. No numbers, no logs, just the raw truth from your block.",
-                f2_h: "Vanish.", f2_p: "What happens tonight, stays tonight. Content that self-destructs by dawn.",
-                f3_h: "Aura.", f3_p: "Climb the ranks. Gain street cred and let your signals lead the city.",
-                f4_h: "Ground Zero.", f4_p: "Hard proof. GPS-verified signals from the people actually standing there.",
-                f5_h: "Dark Signals.", f5_p: "End-to-end encrypted whispers. Private city conversations that stay off the grid.",
-                f6_h: "Enter the grid.", cta: "JOIN WAITLIST"
-            },
-            hi: {
-                hero: "शेहरी।", 
-                hero_tag: "शहर की दबी आवाज़, अब खुलेआम।", 
-                hero_p: "अनाम आवाज़, असली मोहल्ला",
-                f1_h: "बेखौफ।", f1_p: "बिना नाम बताए अपनी बात रखो। कोई ट्रैकिंग नहीं, कोई नंबर नहीं, सिर्फ आपका सच।",
-                f2_h: "सुबह साफ़।", f2_p: "आज की बात आज ही खत्म। आपकी कहानियाँ रात के साथ ओझल हो जाएँगी।",
-                f3_h: "गली के किंग।", f3_p: "अपना 'Aura' बढ़ाओ। मोहल्ले की बातों में सबसे आगे रहो और लीडर बनो।",
-                f4_h: "पक्का सच।", f4_p: "झूठ की कोई जगह नहीं। GPS के साथ पक्का सबूत, सीधा जमीन से।",
-                f5_h: "सीक्रेट चैट।", f5_p: "पूरी तरह सुरक्षित। शहर की गुफ्तगू जो सिर्फ आपके और उनके बीच रहेगी।",
-                f6_h: "शहर में आएं।", cta: "वेटलिस्ट ज्वाइन करें"
-            }
-        };
+const body = document.body;
+const enBtn = $('#en-btn'), hiBtn = $('#hi-btn');
+const heroTag = $('#hero-tag'), tagsEl = $('#tags'), ticker = $('#ticker');
+const form = $('#waitlist-form'), ctaBtn = $('#cta-btn'), ctaText = $('#cta-text'), emailEl = $('#email'), successDiv = $('#success-msg'), joinBlock = $('#join-block');
 
-        function setLang(lang) {
-            flash.style.opacity = '1';
-            setTimeout(() => { flash.style.opacity = '0'; }, 150);
-            isDesi = (lang === 'hi');
-            document.body.classList.toggle('desi-mode', isDesi);
-            enBtn.classList.toggle('active', !isDesi);
-            hiBtn.classList.toggle('active', isDesi);
-            
-            const data = CONTENT[lang];
-            document.getElementById('hero-h1').innerText = data.hero;
-            document.getElementById('hero-tag').innerText = data.hero_tag;
-            document.getElementById('hero-p').innerText = data.hero_p;
-            document.getElementById('f1-h').innerText = data.f1_h; document.getElementById('f1-p').innerText = data.f1_p;
-            document.getElementById('f2-h').innerText = data.f2_h; document.getElementById('f2-p').innerText = data.f2_p;
-            document.getElementById('f3-h').innerText = data.f3_h; document.getElementById('f3-p').innerText = data.f3_p;
-            document.getElementById('f4-h').innerText = data.f4_h; document.getElementById('f4-p').innerText = data.f4_p;
-            document.getElementById('f5-h').innerText = data.f5_h; document.getElementById('f5-p').innerText = data.f5_p;
-            document.getElementById('f6-h').innerText = data.f6_h; document.getElementById('cta-btn').innerText = data.cta;
-            document.getElementById('success-msg').innerText = isDesi ? "स्वागत है, शेहरी!" : "WELCOME TO THE GRID.";
-        }
+let lang = 'en', isDesi = false;
 
+/* tagline: last word gets the amber marker */
+function renderTag(text) {
+  const i = text.lastIndexOf(' ');
+  heroTag.innerHTML = i > 0 ? esc(text.slice(0, i + 1)) + '<mark>' + esc(text.slice(i + 1)) + '</mark>' : esc(text);
+}
+function renderTicker(items) {
+  const one = items.map(t => '<span>' + esc(t) + '</span><i>✦</i>').join('');
+  const half = one.repeat(4);
+  ticker.innerHTML = half + half;
+}
+function bump(el) {
+  if (reduced) return;
+  el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+}
 
-        enBtn.addEventListener('click', () => setLang('en'));
-        hiBtn.addEventListener('click', () => setLang('hi'));
+/* ─────────────────────────── LANGUAGE ─────────────────────────── */
+function setLang(next, opts = {}) {
+  lang = next; isDesi = lang === 'hi';
+  const data = CONTENT[lang];
 
-        function init() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            buildings = [];
-            for (let i = 0; i < 1500; i++) {
-                buildings.push({
-                    x: Math.random() * 4000 - 2000,
-                    y: Math.random() * 4000 - 2000,
-                    z: Math.random() * 2000,
-                    w: Math.random() * 40 + 20,
-                    h: Math.random() * 100 + 40,
-                    color: i % 10 === 0 ? '#D4854A' : 'rgba(255,220,180,0.06)'
-                });
-            }
-        }
+  body.classList.toggle('desi-mode', isDesi);
+  enBtn.classList.toggle('active', !isDesi); enBtn.setAttribute('aria-pressed', String(!isDesi));
+  hiBtn.classList.toggle('active', isDesi); hiBtn.setAttribute('aria-pressed', String(isDesi));
 
-        function animate() {
-            ctx.fillStyle = 'rgba(0,0,0,0.2)';
-            ctx.fillRect(0,0,canvas.width, canvas.height);
-            speed = Math.abs(scrollY - lastScrollY) * 0.4;
-            lastScrollY = scrollY;
-            zoom += (targetZoom - zoom) * 0.05;
+  $$('[data-i18n]').forEach(el => {
+    const val = data[el.dataset.i18n];
+    if (val == null) return;
+    el.textContent = val;
+    if (!opts.silent) bump(el);
+  });
+  renderTag(data.hero_tag); if (!opts.silent) bump(heroTag);
+  tagsEl.innerHTML = data.tags.map(t => '<span class="tag">' + esc(t) + '</span>').join(''); if (!opts.silent) bump(tagsEl);
+  renderTicker(data.ticker);
+  emailEl.placeholder = data.email_ph;
+  if (!successDiv.classList.contains('active')) successDiv.textContent = data.success;
 
-            buildings.forEach(b => {
-                b.z -= (2 + speed);
-                if (b.z <= 1) b.z = 2000;
-                const perspective = 300 / (b.z * zoom);
-                const px = b.x * perspective + canvas.width/2;
-                const py = b.y * perspective + canvas.height/2;
-                if (px > -100 && px < canvas.width + 100 && py > -100 && py < canvas.height + 100) {
-                    ctx.strokeStyle = isDesi ? 'rgba(232,121,58,0.35)' : b.color;
-                    ctx.strokeRect(px - (b.w*perspective)/2, py - (b.h*perspective)/2, b.w*perspective, b.h*perspective);
-                }
-            });
-            requestAnimationFrame(animate);
-        }
+  try { localStorage.setItem('sheheri_lang', lang); } catch (e) {}
+}
 
-        init(); animate();
+enBtn.addEventListener('click', () => { if (lang !== 'en') setLang('en'); });
+hiBtn.addEventListener('click', () => { if (lang !== 'hi') setLang('hi'); });
 
-        window.addEventListener('scroll', () => {
-            scrollY = window.scrollY;
-            const height = document.body.scrollHeight - window.innerHeight;
-            const percent = scrollY / height;
-            const sectorNames = isDesi ? STREETS_HI : STREETS_EN;
-            hud.innerText = `SECTOR: ${sectorNames[Math.floor(percent * 5.9)]}`;
-            const sectorIndex = Math.round(percent * 6);
-            targetZoom = 1.3 - (Math.abs((percent * 6) - sectorIndex) * 1.8);
-            if (targetZoom < 0.3) targetZoom = 0.3;
-            items.forEach((item, i) => {
-                const trigger = i * (height / 6);
-                if (scrollY > trigger - 800 && scrollY < trigger + 1500) item.classList.add('active');
-                else item.classList.remove('active');
-            });
-        });
+(() => {
+  let initial = 'en';
+  try { initial = localStorage.getItem('sheheri_lang') || ((navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en'); } catch (e) {}
+  setLang(initial === 'hi' ? 'hi' : 'en', { silent: true });
+})();
 
-        document.addEventListener('mousemove', (e) => {
-            cursor.style.left = e.clientX + 'px';
-            cursor.style.top = e.clientY + 'px';
-            const x = (e.clientX - window.innerWidth / 2) / 25;
-            const y = (e.clientY - window.innerHeight / 2) / 25;
-            cards.forEach(card => card.style.transform = `rotateY(${x}deg) rotateX(${-y}deg)`);
-        });
-        window.addEventListener('resize', init);
+/* CTA links: scroll, then put the cursor in the field */
+$$('a[href="#waitlist"]').forEach(a => a.addEventListener('click', () => setTimeout(() => emailEl.focus({ preventScroll: true }), 800)));
 
-        // ── FORM HANDLING ──
-        const form = document.getElementById('waitlist-form');
-        const ctaBtn = document.getElementById('cta-btn');
-        const successDiv = document.getElementById('success-msg');
-
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const originalText = ctaBtn.innerText;
-            ctaBtn.innerText = isDesi ? "रजिस्टर हो रहा है..." : "INITIALIZING...";
-            ctaBtn.style.opacity = '0.5';
-            ctaBtn.style.pointerEvents = 'none';
-
-            try {
-                const response = await fetch(form.action, {
-                    method: 'POST',
-                    body: new FormData(form),
-                    headers: { 'Accept': 'application/json' }
-                });
-                if (response.ok) {
-                    form.style.display = 'none';
-                    successDiv.classList.add('active');
-                } else {
-                    throw new Error();
-                }
-            } catch (err) {
-                ctaBtn.innerText = isDesi ? "फिर से कोशिश करें" : "TRY AGAIN";
-                ctaBtn.style.opacity = '1';
-                ctaBtn.style.pointerEvents = 'all';
-                setTimeout(() => { ctaBtn.innerText = originalText; }, 2000);
-            }
-        });
-    </script>
-
+/* ─────────────────────────── WAITLIST FORM ─────────────────────────── */
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = CONTENT[lang];
+  ctaText.textContent = data.loading;
+  ctaBtn.disabled = true;
+  try {
+    const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } });
+    if (!response.ok) throw new Error('Request failed: ' + response.status);
+    joinBlock.classList.add('done');
+    successDiv.textContent = data.success;
+    successDiv.classList.add('active');
+  } catch (err) {
+    ctaText.textContent = data.retry;
+    ctaBtn.disabled = false;
+    setTimeout(() => { ctaText.textContent = CONTENT[lang].cta; }, 2200);
+  }
+});
+})();
+</script>
 </body>
 </html>

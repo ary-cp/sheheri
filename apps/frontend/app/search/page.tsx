@@ -1,30 +1,47 @@
 'use client';
 
-import { useDeferredValue, useEffect, useState, useTransition } from 'react';
-import { Compass, MapPinned, Search, Tags } from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useState, useTransition } from 'react';
+import { Compass, List, MapPinned, Search, Tags } from 'lucide-react';
 
 import { AppShell } from '@/components/app-shell';
+import { CityMapView } from '@/components/city-map-view';
+import { PlaceAutocomplete } from '@/components/place-autocomplete';
 import { PostCard } from '@/components/post-card';
 import {
   castVote,
   fetchFeed,
   reportContent,
+  searchable,
   toggleBlock,
   toggleBookmark,
   type FeedResponse,
   type PostRecord,
 } from '@/lib/api';
+import type { PlaceSuggestion } from '@/lib/google-maps';
+import { useLanguage } from '@/lib/language-context';
 import { useViewer } from '@/lib/use-viewer';
+import { useArea } from '@/lib/area-context';
 
 export default function SearchPage() {
   const { viewer } = useViewer();
+  const { t } = useLanguage();
   const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [query, setQuery] = useState('');
   const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [mapMode, setMapMode] = useState(false);
+  const [focusSuggestion, setFocusSuggestion] = useState<PlaceSuggestion | null>(null);
   const [isPending, startTransition] = useTransition();
   const deferredQuery = useDeferredValue(query);
+  const [refreshKey, setRefreshKey] = useState(0);
+  // The map centres on the feed area the person chose. This page used to ask
+  // for the phone's location as soon as it opened, with no tap to explain why.
+  const { area } = useArea();
+  const userLocation = area ? { lat: area.lat, lng: area.lng } : null;
+
+  // Map now uses Leaflet + OpenStreetMap — no API key needed
+  const mapKeyMissing = false;
 
   useEffect(() => {
     if (!viewer) {
@@ -36,15 +53,12 @@ export default function SearchPage() {
       setLoading(true);
 
       try {
-        const response = await fetchFeed(
-          {
-            search: deferredQuery || undefined,
-            place: selectedPlace || undefined,
-            sort: 'fresh',
-            limit: 16,
-          },
-          viewer.id,
-        );
+        const response = await fetchFeed({
+          search: searchable(deferredQuery),
+          place: selectedPlace || undefined,
+          sort: 'fresh',
+          limit: 16,
+        });
 
         if (!isCancelled) {
           setFeed(response);
@@ -52,7 +66,7 @@ export default function SearchPage() {
       } catch (caughtError) {
         if (!isCancelled) {
           setMessage(
-            caughtError instanceof Error ? caughtError.message : 'Unable to explore right now.',
+            caughtError instanceof Error ? caughtError.message : t('search.error'),
           );
         }
       } finally {
@@ -67,7 +81,7 @@ export default function SearchPage() {
     return () => {
       isCancelled = true;
     };
-  }, [viewer, deferredQuery, selectedPlace]);
+  }, [viewer, deferredQuery, selectedPlace, refreshKey, t]);
 
   function patchPost(updatedPost: PostRecord) {
     setFeed((currentFeed) =>
@@ -82,39 +96,45 @@ export default function SearchPage() {
     );
   }
 
-  async function handleVote(postId: string, value: -1 | 1) {
+  async function handleVote(postId: string, value: -1 | 0 | 1) {
     if (!viewer) return;
-    const response = await castVote({ target_type: 'post', target_id: postId, value }, viewer.id);
+    const response = await castVote({ target_type: 'post', target_id: postId, value });
     patchPost(response.target as PostRecord);
   }
 
-  async function handleBookmark(postId: string) {
+  async function handleBookmark(postId: string, saved: boolean) {
     if (!viewer) return;
-    const response = await toggleBookmark(postId, viewer.id);
+    const response = await toggleBookmark(postId, saved);
     patchPost(response.post);
   }
 
   async function handleReport(targetType: 'post' | 'user', targetId: string) {
     if (!viewer) return;
-    const description = window.prompt('What should moderators know?');
+    const description = window.prompt(t('search.reportPrompt'))?.trim();
     if (!description) return;
-    await reportContent({ target_type: targetType, target_id: targetId, description }, viewer.id);
-    setMessage('Report sent.');
+    if (description.length < 8) throw new Error('Please add a little more detail (at least 8 characters).');
+    await reportContent({ target_type: targetType, target_id: targetId, description });
+    setMessage(t('search.reportSent'));
   }
 
   async function handleBlock(userId: string) {
     if (!viewer) return;
-    await toggleBlock(userId, viewer.id);
+    await toggleBlock(userId);
     setSelectedPlace(null);
-    setMessage('Blocked. Explore refreshed.');
+    setRefreshKey((value) => value + 1);   // with no place selected, the line above changed nothing: the blocked posts stayed
+    setMessage(t('search.blockDone'));
   }
+
+  const handlePlaceSelect = useCallback((placeName: string) => {
+    setSelectedPlace(placeName);
+  }, []);
 
   const sidebar = (
     <>
       <section className="sidebar-card">
         <div className="sidebar-card-head">
           <Compass size={16} />
-          <h3>Explore by place</h3>
+          <h3>{t('search.sidebarPlaces')}</h3>
         </div>
         <div className="sidebar-list">
           {feed?.filters.places.map((place) => (
@@ -138,7 +158,7 @@ export default function SearchPage() {
       <section className="sidebar-card">
         <div className="sidebar-card-head">
           <Tags size={16} />
-          <h3>Tag cloud</h3>
+          <h3>{t('search.sidebarTags')}</h3>
         </div>
         <div className="tag-cloud">
           {feed?.filters.top_tags.map((tag) => (
@@ -158,63 +178,151 @@ export default function SearchPage() {
   );
 
   return (
-    <AppShell
-      viewer={viewer}
-      title="Explore Sheheri like a map made out of stories"
-      subtitle="Search by neighborhood, tag, or vibe. This view is tuned for discovery and quick pattern-spotting."
-      actions={
-        <label className="search-shell">
-          <Search size={18} />
-          <input
-            placeholder="Search place, topic, tag, or category"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-      }
-      sidebar={sidebar}
-    >
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <p className="panel-kicker">Atlas mode</p>
-            <h3>Discovery results</h3>
-          </div>
-          <div className="metric-pill">
-            {selectedPlace ? `Filtered by ${selectedPlace}` : 'Across every place'}
-          </div>
-        </div>
-
-        {loading || isPending ? (
-          <div className="loader-grid">
-            <div className="skeleton-card" />
-            <div className="skeleton-card" />
-          </div>
-        ) : null}
-
-        {message ? <div className="notice">{message}</div> : null}
-
-        {!loading && feed?.posts.length === 0 ? (
-          <div className="empty-state">
-            <h3>No results yet</h3>
-            <p>Try a broader term or jump into a trending place from the sidebar.</p>
-          </div>
-        ) : null}
-
-        <div className="stack">
-          {feed?.posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              viewerId={viewer?.id}
-              onVote={handleVote}
-              onBookmark={handleBookmark}
-              onReport={handleReport}
-              onBlock={handleBlock}
+    <>
+      {/* ── Full-screen map overlay — rendered outside AppShell so it truly fills viewport ── */}
+      {mapMode && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 200,
+          background: 'var(--bg)',
+          display: 'flex',
+          flexDirection: 'column',
+        }}>
+          {/* Map topbar */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 16px',
+            background: 'rgba(8,6,4,0.9)',
+            backdropFilter: 'blur(16px)',
+            borderBottom: '1px solid var(--line)',
+            flexShrink: 0,
+          }}>
+            <button
+              type="button"
+              className="map-toggle-pill active"
+              onClick={() => setMapMode(false)}
+              style={{ flexShrink: 0 }}
+            >
+              <List size={16} />
+              <span>{t('nav.feed')}</span>
+            </button>
+            <PlaceAutocomplete
+              value={selectedPlace ?? ''}
+              onChange={(next) => setSelectedPlace(next || null)}
+              placeholder={t('search.placeJump')}
+              onSelect={(suggestion) => {
+                setSelectedPlace(suggestion.mainText);
+                setFocusSuggestion(suggestion);
+              }}
             />
-          ))}
+            {userLocation ? (
+              <span className="map-loc-pill" style={{ flexShrink: 0 }}>📍 Near you</span>
+            ) : null}
+          </div>
+          {/* Map fills remaining space */}
+          <div style={{ flex: 1, minHeight: 0 }}>
+            <CityMapView
+              posts={feed?.posts ?? []}
+              selectedPlace={selectedPlace}
+              focusSuggestion={focusSuggestion}
+              onPlaceSelect={handlePlaceSelect}
+              userLocation={userLocation}
+              fullscreen
+            />
+          </div>
         </div>
-      </section>
-    </AppShell>
+      )}
+
+      <AppShell
+        viewer={viewer}
+        title={t('search.title')}
+        subtitle={t('search.subtitle')}
+        actions={
+          <div className="search-actions-wrap">
+            <label className="search-shell">
+              <Search size={18} />
+              <input
+                aria-label={t('search.placeholder')}
+                placeholder={t('search.placeholder')}
+                maxLength={100}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            {query.trim() && !searchable(query) ? <p className="search-hint" role="status">{t('search.minLetters')}</p> : null}
+            <PlaceAutocomplete
+              value={selectedPlace ?? ''}
+              onChange={(next) => setSelectedPlace(next || null)}
+              placeholder={t('search.placeJump')}
+              onSelect={(suggestion) => {
+                setSelectedPlace(suggestion.mainText);
+                setFocusSuggestion(suggestion);
+              }}
+            />
+          </div>
+        }
+        sidebar={sidebar}
+      >
+        <section className="panel">
+          <div className="map-toggle-bar">
+            <button
+              type="button"
+              className={`map-toggle-pill ${mapMode ? 'active' : ''}`}
+              onClick={() => setMapMode((current) => !current)}
+              aria-pressed={mapMode}
+            >
+              <MapPinned size={16} />
+              <span>{t('action.mapToggle')}</span>
+            </button>
+            <div className="metric-pill">
+              {selectedPlace ? `📍 ${selectedPlace}` : t('filter.allPlaces')}
+            </div>
+            {userLocation ? (
+              <span className="map-loc-pill">📍 Near you</span>
+            ) : null}
+          </div>
+
+        <div className="panel-head-premium">
+          <div className="head-text">
+            <p className="panel-kicker">{t('search.panelKicker')}</p>
+            <h3>{query ? `${t('search.resultsFor')} "${query}"` : t('search.allStories')}</h3>
+          </div>
+        </div>
+
+          {loading || isPending ? (
+            <div className="loader-grid">
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+            </div>
+          ) : null}
+
+          {message ? <div className="notice">{message}</div> : null}
+
+          {!loading && feed?.posts.length === 0 ? (
+            <div className="empty-state">
+              <h3>{t('search.emptyTitle')}</h3>
+              <p>{t('search.emptyBody')}</p>
+            </div>
+          ) : null}
+
+          <div className="stack">
+            {feed?.posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                viewerId={viewer?.id}
+                onVote={handleVote}
+                onBookmark={handleBookmark}
+                onReport={handleReport}
+                onBlock={handleBlock}
+              />
+            ))}
+          </div>
+        </section>
+      </AppShell>
+    </>
   );
 }
