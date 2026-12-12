@@ -1055,28 +1055,81 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .consent-splash .social-brand { opacity:.85; }
 @media (prefers-reduced-motion:no-preference) { .consent-splash .social-brand { animation:consent-pulse 1.4s ease-in-out infinite; } }
 @keyframes consent-pulse { 50% { opacity:.4; } }
-.consent-screen { min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:flex-start; padding:24px 16px 40px; background:var(--bg); color:var(--text); }
-.consent-card { width:100%; max-width:560px; display:flex; flex-direction:column; gap:14px; }
-.consent-top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-.consent-card h1 { display:flex; align-items:center; gap:8px; font-size:22px; font-weight:600; letter-spacing:-.4px; line-height:1.3; overflow-wrap:anywhere; }
+.consent-screen {
+  min-height:100vh; min-height:100dvh; display:flex; justify-content:center; align-items:center;
+  padding:24px 16px 36px; color:var(--text);
+  background:radial-gradient(ellipse 70% 45% at 50% 0%, var(--accent-soft), transparent 70%), var(--bg);
+}
+.consent-card {
+  width:100%; max-width:440px; display:flex; flex-direction:column; gap:16px;
+  padding:24px 22px 20px; border-radius:20px; border:1px solid var(--border);
+  background:var(--surface); box-shadow:0 20px 50px rgba(0,0,0,0.35);
+}
+.consent-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.consent-head { display:flex; flex-direction:column; gap:6px; }
+.consent-kicker {
+  display:inline-flex; align-self:flex-start; align-items:center; gap:5px;
+  padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; letter-spacing:.4px;
+  background:var(--accent-soft); color:var(--accent); text-transform:uppercase;
+}
+.consent-card h1 { display:flex; align-items:center; gap:8px; font-size:23px; font-weight:700; letter-spacing:-.5px; line-height:1.25; overflow-wrap:anywhere; }
 .consent-card h1 svg { color:var(--accent); flex-shrink:0; }
-.consent-lead, .consent-more, .consent-alt, .consent-previous, .consent-loading { font-size:14px; color:var(--text2); line-height:1.6; overflow-wrap:anywhere; }
-.consent-previous { border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--accent-soft); color:var(--text); }
-.consent-card a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
-.consent-points { list-style:none; display:flex; flex-direction:column; gap:10px; border:1px solid var(--border); border-radius:12px; padding:14px 16px; background:var(--surface); }
-.consent-points li { position:relative; padding-left:18px; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
-.consent-points li::before { content:''; position:absolute; left:0; top:.62em; width:7px; height:7px; border-radius:50%; background:var(--accent); }
-.consent-card form { display:flex; flex-direction:column; gap:14px; }
-.consent-age { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--border); border-radius:10px; cursor:pointer; font-size:15px; line-height:1.5; }
-.consent-age input { width:22px; height:22px; margin-top:2px; accent-color:var(--accent); flex-shrink:0; }
-.consent-age small { display:block; color:var(--text2); font-size:12px; margin-top:2px; }
-.consent-agree { width:100%; min-height:50px; font-size:15px !important; }
-.consent-agree:disabled { opacity:.5; cursor:not-allowed; }
-.consent-version { font-size:11px; color:var(--text3); }
-.consent-decline { border-top:1px solid var(--border); padding-top:12px; }
-.consent-decline summary { cursor:pointer; color:var(--text2); font-size:14px; min-height:44px; display:flex; align-items:center; }
-.consent-decline p { font-size:13px; color:var(--text2); line-height:1.6; margin:6px 0 10px; }
-.consent-links { justify-content:center; padding-top:8px; }
+.consent-lead, .consent-more, .consent-alt, .consent-previous, .consent-loading { font-size:13.5px; color:var(--text2); line-height:1.55; overflow-wrap:anywhere; }
+.consent-previous { border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--accent-soft); color:var(--text); font-size:13px; }
+.consent-card a { color:var(--accent); text-decoration:none; font-weight:500; }
+.consent-card a:hover { text-decoration:underline; text-underline-offset:2px; }
+.consent-highlights { display:flex; flex-direction:column; gap:8px; }
+.consent-highlight {
+  display:flex; align-items:flex-start; gap:11px; padding:10px 12px;
+  border-radius:12px; background:var(--surface2); border:1px solid var(--border2);
+}
+.consent-highlight-icon {
+  width:30px; height:30px; border-radius:8px; display:grid; place-items:center;
+  background:var(--accent-soft); color:var(--accent); flex-shrink:0; margin-top:1px;
+}
+.consent-highlight strong { display:block; font-size:13.5px; font-weight:600; color:var(--text); line-height:1.35; }
+.consent-highlight span { display:block; font-size:12.5px; color:var(--text2); line-height:1.45; margin-top:1px; }
+.consent-details { border:1px solid var(--border2); border-radius:12px; background:transparent; }
+.consent-details summary {
+  cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 12px; font-size:12.5px; font-weight:500; color:var(--text2); user-select:none;
+}
+.consent-details summary::-webkit-details-marker { display:none; }
+.consent-details[open] summary svg { transform:rotate(180deg); }
+.consent-details summary svg { transition:transform .15s ease; flex-shrink:0; }
+.consent-details-body { padding:0 12px 12px; display:flex; flex-direction:column; gap:8px; }
+.consent-points { list-style:none; display:flex; flex-direction:column; gap:7px; padding-top:4px; }
+.consent-points li { position:relative; padding-left:14px; font-size:12.5px; line-height:1.5; color:var(--text2); overflow-wrap:anywhere; }
+.consent-points li::before { content:''; position:absolute; left:0; top:.58em; width:5px; height:5px; border-radius:50%; background:var(--accent); }
+.consent-card form { display:flex; flex-direction:column; gap:12px; }
+.consent-age {
+  display:flex; gap:10px; align-items:flex-start; padding:11px 12px;
+  border:1px solid var(--border); border-radius:12px; cursor:pointer; font-size:13.5px; line-height:1.45;
+  transition:border-color .15s ease, background .15s ease;
+}
+.consent-age:has(input:checked) { border-color:var(--accent); background:var(--accent-soft); }
+.consent-age input { width:19px; height:19px; margin-top:2px; accent-color:var(--accent); flex-shrink:0; }
+.consent-agree { width:100%; min-height:48px !important; border-radius:12px !important; font-size:14.5px !important; font-weight:600 !important; }
+.consent-agree:disabled { opacity:.45; cursor:not-allowed; }
+.consent-divider { display:flex; align-items:center; gap:10px; font-size:11.5px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+.consent-divider::before, .consent-divider::after { content:''; flex:1; height:1px; background:var(--border2); }
+.consent-signin-btn {
+  display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px;
+  border-radius:12px; border:1px solid var(--border); background:var(--surface2);
+  color:var(--text) !important; font-size:13.5px; font-weight:600; text-decoration:none !important;
+  transition:border-color .15s ease, background .15s ease;
+}
+.consent-signin-btn:hover { border-color:var(--accent); background:var(--accent-soft); text-decoration:none !important; }
+.consent-foot { display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:4px; }
+.consent-version { font-size:11px; color:var(--text3); text-align:center; }
+.consent-decline { border-top:1px solid var(--border); padding-top:10px; }
+.consent-decline summary { cursor:pointer; color:var(--text2); font-size:13px; min-height:36px; display:flex; align-items:center; }
+.consent-decline p { font-size:12.5px; color:var(--text2); line-height:1.55; margin:6px 0 10px; }
+.consent-links { justify-content:center; gap:4px 12px; }
+@media (max-width:480px) {
+  .consent-screen { padding:16px 12px 28px; align-items:flex-start; }
+  .consent-card { padding:20px 16px 18px; border-radius:18px; }
+}
 .notice-language { display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; align-self:flex-start; flex-shrink:0; }
 .notice-language button { min-height:36px; min-width:72px; padding:0 14px; border:0; background:transparent; color:var(--text2); font-size:13px; }
 .notice-language button[aria-pressed='true'] { background:var(--accent); color:var(--bg); font-weight:600; }

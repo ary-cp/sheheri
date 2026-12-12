@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { isChunkError, reloadForNewVersion } from '@/lib/update-recovery';
-import { ShieldCheck } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, LogIn, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { errorStatus } from '@/lib/api';
 import { consentSummary } from '@/lib/legal-text';
 import { opensBeforeConsent } from '@/lib/open-routes';
@@ -68,41 +68,126 @@ export function ConsentScreen() {
 
   const title = reconsent
     ? neverAccepted
-      ? (en ? 'Please accept our privacy notice' : 'कृपया हमारी गोपनीयता सूचना स्वीकार करें')
-      : (en ? 'Our privacy notice has changed' : 'हमारी गोपनीयता सूचना बदल गई है')
-    : (en ? 'Before you start' : 'शुरू करने से पहले');
+      ? (en ? 'Quick privacy check-in' : 'गोपनीयता सूचना स्वीकार करें')
+      : (en ? 'We updated our Privacy Notice' : 'हमारी गोपनीयता सूचना अपडेट हुई है')
+    : (en ? 'Join your local feed' : 'अपने इलाके से जुड़ें');
   const lead = reconsent
     ? neverAccepted
-      ? (en ? 'Sheheri now asks everyone to read and accept how it uses their data. Your alias and posts stay as they are.' : 'शहरी अब सबसे पूछता है कि वे पढ़ें और मानें कि उनका डेटा कैसे इस्तेमाल होता है। आपका उपनाम और पोस्ट वैसे ही रहेंगे।')
-      : (en ? 'Please read the new version and accept it to go on. Your alias and posts stay as they are.' : 'कृपया नया संस्करण पढ़ें और आगे बढ़ने के लिए उसे स्वीकार करें। आपका उपनाम और पोस्ट वैसे ही रहेंगे।')
-    : (en ? 'Sheheri is a local community where you talk under an alias. To make yours, we need your OK to the following.' : 'शहरी एक स्थानीय कम्युनिटी है जहाँ आप एक उपनाम से बात करते हैं। आपका उपनाम बनाने के लिए हमें इन बातों पर आपकी सहमति चाहिए।');
+      ? (en ? 'Please review how Sheheri handles data. Your alias, posts, and Aura stay untouched.' : 'कृपया देखें कि शहरी डेटा कैसे संभालता है। आपका उपनाम, पोस्ट और ऑरा वैसे ही रहेंगे।')
+      : (en ? 'Take a quick look at what changed to continue. Your alias and posts stay untouched.' : 'आगे बढ़ने के लिए बदलाव देखें। आपका उपनाम और पोस्ट वैसे ही रहेंगे।')
+    : (en ? 'Share local updates, polls, and spots under a random alias — no real name required.' : 'बिना असली नाम दिखाए, एक उपनाम के साथ अपने कैंपस और आसपास की बातें साझा करें।');
+
+  const highlights = en ? [
+    {
+      icon: Sparkles,
+      title: 'Anonymous alias, real conversations',
+      desc: 'Others see only your alias. You control or delete your data anytime.',
+    },
+    {
+      icon: MapPin,
+      title: 'Hyperlocal, never intrusive',
+      desc: 'Posts round to ~250 m and exact GPS stays on your device. No data selling.',
+    },
+    {
+      icon: Lock,
+      title: '18+ safe & server-protected DMs',
+      desc: 'DMs are encrypted at rest on servers (not E2E) so reported abuse can be moderated.',
+    },
+  ] : [
+    {
+      icon: Sparkles,
+      title: 'उपनाम के साथ असली बातचीत',
+      desc: 'लोगों को सिर्फ़ आपका उपनाम दिखता है। आप कभी भी डेटा डाउनलोड या डिलीट कर सकते हैं।',
+    },
+    {
+      icon: MapPin,
+      title: 'सटीक GPS फ़ोन से बाहर नहीं जाता',
+      desc: 'पोस्ट ~250 मीटर तक गोल होती हैं और हम आपका डेटा कभी नहीं बेचते।',
+    },
+    {
+      icon: Lock,
+      title: 'सिर्फ़ 18+ और सुरक्षित कम्युनिटी',
+      desc: 'मैसेज सर्वर पर सुरक्षित रखे जाते हैं (E2E नहीं) ताकि रिपोर्ट पर मॉडरेशन हो सके।',
+    },
+  ];
 
   return <main className="consent-screen" lang={lang}>
     <div className="consent-card">
-      <div className="consent-top"><span className="social-brand">sheheri<span>.</span></span><NoticeLanguageSwitch lang={lang} onChange={setLang} /></div>
-      <h1><ShieldCheck size={22} aria-hidden="true" />{title}</h1>
-      <p className="consent-lead">{lead}</p>
+      <div className="consent-top">
+        <span className="social-brand">sheheri<span>.</span></span>
+        <NoticeLanguageSwitch lang={lang} onChange={setLang} />
+      </div>
+
+      <div className="consent-head">
+        <span className="consent-kicker">
+          {reconsent ? (en ? 'Notice Update' : 'अपडेट') : (en ? 'Your Area · Your Alias' : 'आपका इलाका · आपका उपनाम')}
+        </span>
+        <h1>{reconsent && <ShieldCheck size={22} aria-hidden="true" />}{title}</h1>
+        <p className="consent-lead">{lead}</p>
+      </div>
+
       {!reconsent && previous && <p className="consent-previous" role="status">{en
-        ? <>Your session as <b>{previous.alias}</b> ended on this device. <Link href="/login">Sign in with Google or GitHub</Link> to get it back, or accept below for a new alias.</>
-        : <>इस डिवाइस पर <b>{previous.alias}</b> का सेशन ख़त्म हो गया। उसे वापस पाने के लिए <Link href="/login">Google या GitHub से साइन इन करें</Link>, या नए उपनाम के लिए नीचे स्वीकार करें।</>}</p>}
+        ? <>Your session as <b>{previous.alias}</b> ended on this device. <Link href="/login">Sign in</Link> to recover it, or continue below for a new alias.</>
+        : <>इस डिवाइस पर <b>{previous.alias}</b> का सेशन ख़त्म हो गया। वापस पाने के लिए <Link href="/login">साइन इन करें</Link>, या नीचे नया उपनाम बनाएँ।</>}</p>}
+
       {legalError && <div className="form-error" role="alert"><p>{legalError}</p><button type="button" className="quiet-button" onClick={() => void reload(true)}>{en ? 'Try again' : 'फिर कोशिश करें'}</button></div>}
-      {!legal && !legalError && <p role="status" className="consent-loading">{en ? 'Loading the notice…' : 'सूचना लोड हो रही है…'}</p>}
+      {!legal && !legalError && <p role="status" className="consent-loading">{en ? 'Loading…' : 'लोड हो रहा है…'}</p>}
+
       {legal && <form onSubmit={agree}>
-        <ul className="consent-points">{consentSummary(legal, lang).map(point => <li key={point}>{point}</li>)}</ul>
-        <p className="consent-more">{en ? 'Read the full ' : 'पूरा पढ़ें: '}<Link href="/privacy">{en ? 'privacy notice' : 'गोपनीयता सूचना'}</Link>{en ? ', the ' : ', '}<Link href="/terms">{en ? 'community rules' : 'कम्युनिटी के नियम'}</Link>{en ? ' and how to reach the ' : ' और '}<Link href="/grievance">{en ? 'grievance officer' : 'शिकायत अधिकारी'}</Link>{en ? '.' : ' से संपर्क।'}</p>
-        <label className="consent-age"><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
-          <span>{en ? `I am ${legal.minimum_age} years old or older.` : `मेरी उम्र ${legal.minimum_age} साल या उससे ज़्यादा है।`}<small>{en ? `Sheheri is only for people aged ${legal.minimum_age} and older.` : `शहरी सिर्फ़ ${legal.minimum_age} साल और उससे ज़्यादा उम्र के लोगों के लिए है।`}</small></span>
+        <div className="consent-highlights">
+          {highlights.map(({ icon: Icon, title: itemTitle, desc }) => (
+            <div className="consent-highlight" key={itemTitle}>
+              <div className="consent-highlight-icon"><Icon size={16} aria-hidden="true" /></div>
+              <div><strong>{itemTitle}</strong><span>{desc}</span></div>
+            </div>
+          ))}
+        </div>
+
+        <details className="consent-details" open={Boolean(reconsent)}>
+          <summary>
+            <span>{en ? 'Full data summary, storage & grievance timelines' : 'डेटा, स्टोरेज और शिकायत समय-सीमा की पूरी जानकारी'}</span>
+            <ChevronDown size={15} aria-hidden="true" />
+          </summary>
+          <div className="consent-details-body">
+            <ul className="consent-points">{consentSummary(legal, lang).map(point => <li key={point}>{point}</li>)}</ul>
+            <p className="consent-more">{en ? 'Read full ' : 'पूरा पढ़ें: '}<Link href="/privacy">{en ? 'Privacy Notice' : 'गोपनीयता सूचना'}</Link>, <Link href="/terms">{en ? 'Community Rules & Terms' : 'नियम व शर्तें'}</Link>{en ? ' · ' : ' · '}<Link href="/grievance">{en ? 'Grievance Officer' : 'शिकायत अधिकारी'}</Link></p>
+          </div>
+        </details>
+
+        <label className="consent-age">
+          <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />
+          <span>
+            {en
+              ? <>I confirm I&apos;m <b>{legal.minimum_age}+</b> and agree to the <Link href="/privacy" onClick={e => e.stopPropagation()}>Privacy Notice</Link> &amp; <Link href="/terms" onClick={e => e.stopPropagation()}>Rules</Link>.</>
+              : <>मेरी उम्र <b>{legal.minimum_age}+</b> है और मैं <Link href="/privacy" onClick={e => e.stopPropagation()}>गोपनीयता सूचना</Link> व <Link href="/terms" onClick={e => e.stopPropagation()}>नियमों</Link> से सहमत हूँ।</>}
+          </span>
         </label>
+
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="primary-btn consent-agree" disabled={!adult || busy}>{busy ? (en ? 'Please wait…' : 'रुकिए…') : (en ? 'I agree, continue' : 'मैं सहमत हूँ, आगे बढ़ें')}</button>
-        <p className="consent-version">{en ? 'Notice version' : 'सूचना संस्करण'} {legal.notice_version}</p>
+
+        <button className="primary-btn consent-agree" disabled={!adult || busy}>
+          <span>{busy ? (en ? 'Setting up your alias…' : 'खाता बन रहा है…') : (reconsent ? (en ? 'Accept & continue' : 'स्वीकार करें और आगे बढ़ें') : (en ? 'Continue to Sheheri' : 'शहरी में प्रवेश करें'))}</span>
+          {!busy && <ArrowRight size={17} aria-hidden="true" />}
+        </button>
       </form>}
-      {!reconsent && <p className="consent-alt">{en ? 'Already have an account? ' : 'पहले से खाता है? '}<Link href="/login">{en ? 'Sign in' : 'साइन इन करें'}</Link></p>}
+
+      {!reconsent && <>
+        <div className="consent-divider"><span>{en ? 'or' : 'या'}</span></div>
+        <Link href="/login" className="consent-signin-btn">
+          <LogIn size={16} aria-hidden="true" />
+          <span>{en ? 'Already have an alias? Sign in' : 'पहले से खाता है? साइन इन करें'}</span>
+        </Link>
+      </>}
+
       {reconsent && <details className="consent-decline"><summary>{en ? 'Don’t agree?' : 'सहमत नहीं?'}</summary>
         <p>{en ? 'Then Sheheri cannot keep your account. You can download a copy of your data, and delete the account: that withdraws your consent.' : 'तो शहरी आपका खाता नहीं रख सकता। आप अपने डेटा की कॉपी डाउनलोड कर सकते हैं, और खाता डिलीट कर सकते हैं: इससे आपकी सहमति वापस हो जाती है।'}</p>
         <AccountRights alias={viewer.anonymous_name} lang={lang} />
       </details>}
-      <LegalLinks lang={lang} className="legal-links consent-links" />
+
+      <footer className="consent-foot">
+        <LegalLinks lang={lang} className="legal-links consent-links" />
+        {legal && <p className="consent-version">{en ? 'Notice version' : 'सूचना संस्करण'} {legal.notice_version}</p>}
+      </footer>
     </div>
   </main>;
 }
